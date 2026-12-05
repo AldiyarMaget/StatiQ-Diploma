@@ -48,6 +48,11 @@ buildNumber.properties
 .settings/
 
 # Secrets and environment configs (Strict Rule!)
+.env
+.env.*
+!.env.example
 *.env
 application-local.yml
+application-local.properties
 application-secrets.yml
+application-secrets.properties
