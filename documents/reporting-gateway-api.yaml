@@ -1,0 +1,548 @@
+openapi: 3.0.3
+info:
+  title: Enterprise Reporting Gateway API
+  version: 1.4.0
+  description: >-
+    Unified REST gateway for submitting annual and quarterly financial reporting packages,
+    checking validation lifecycle states, browsing the indicator catalog, and inspecting
+    organization submission envelopes.
+servers:
+  - url: https://api.statiq-enterprise.example/gateway
+    description: Production Reporting Gateway
+
+paths:
+  /api/v1/packages/submit:
+    post:
+      operationId: submitReportingPackage
+      tags:
+        - Packages
+        - Submission
+      summary: Submit a reporting package for asynchronous schema and ledger validation
+      description: >-
+        Accepts a structured reporting package containing monetary indicators and an organization
+        submission envelope. Transitions newly submitted payloads from Draft 010 to Validation.
+      parameters:
+        - name: X-Idempotency-Key
+          in: header
+          required: true
+          description: Unique UUID v4 transaction token preventing duplicate package submissions.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationPackageRequest'
+      responses:
+        '201':
+          description: Package accepted for asynchronous validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSubmissionAccepted'
+        '400':
+          description: Schema validation failure (returns internal lifecycle code 104 with field details).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayErrorResponse'
+        '401':
+          description: Expired or invalid Bearer JWT token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayErrorResponse'
+
+  /api/v1/packages/{packageId}/status:
+    get:
+      operationId: getPackageStatus
+      tags:
+        - Packages
+        - Lifecycle
+      summary: Retrieve current validation lifecycle status for a reporting package
+      description: >-
+        Returns the current lifecycle code (Draft 010, Validation, Approved 020, or Error 104: Resubmit)
+        along with any validation rule findings.
+      parameters:
+        - $ref: '#/components/parameters/PackageIdPathParam'
+      responses:
+        '200':
+          description: Current package status retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageStatusResponse'
+        '404':
+          description: Reporting package not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayErrorResponse'
+
+  /api/v1/packages/{packageId}/resubmit:
+    post:
+      operationId: resubmitPackage
+      tags:
+        - Packages
+        - Submission
+      summary: Resubmit a rectified reporting package after Error 104
+      description: >-
+        Re-uploads corrected balance indicators for a package currently in Error 104: Resubmit
+        state and schedules a fresh validation pass.
+      parameters:
+        - $ref: '#/components/parameters/PackageIdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationPackageRequest'
+      responses:
+        '202':
+          description: Rectified package queued for re-validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSubmissionAccepted'
+        '409':
+          description: Package is not in a resubmittable state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayErrorResponse'
+
+  /api/v1/catalog/indicators:
+    get:
+      operationId: listCatalogIndicators
+      tags:
+        - Catalog
+      summary: List active reporting indicators and rounding specifications
+      description: >-
+        Retrieves paginated indicator definitions used during package preparation and Article 4.2
+        decimal boundary checks.
+      parameters:
+        - name: domainCode
+          in: query
+          required: false
+          description: Optional domain filter such as BALANCE or TAX.
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Paginated catalog of indicator definitions.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/IndicatorDefinition'
+
+  /api/v1/catalog/categories/tree:
+    get:
+      operationId: getCategoryHierarchyTree
+      tags:
+        - Catalog
+        - Categories
+      summary: Fetch recursive hierarchical taxonomy of reporting categories
+      description: >-
+        Returns the self-referential category tree used to classify indicator groups across
+        parent and child nodes.
+      parameters:
+        - name: rootCode
+          in: query
+          required: false
+          description: Optional root category identifier to scope the subtree.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Hierarchical category node tree.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryNode'
+
+  /api/v1/validation/dry-run:
+    post:
+      operationId: executeValidationDryRun
+      tags:
+        - Validation
+      summary: Run synchronous pre-submission schema and balance checks
+      description: >-
+        Evaluates an ApplicationPackageRequest without persisting a formal submission, returning
+        either a pass summary or a structured list of rule violations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationPackageRequest'
+      responses:
+        '200':
+          description: Dry-run validation outcome.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DryRunSuccessResult'
+                  - $ref: '#/components/schemas/GatewayErrorResponse'
+
+  /api/v1/submissions/{submissionId}/envelope:
+    get:
+      operationId: getSubmissionEnvelope
+      tags:
+        - Submissions
+      summary: Inspect full nested organization and contact envelope for a submission
+      description: >-
+        Returns the complete 7-level submission envelope including legal registration, physical
+        address, geolocation coordinates, and dual contact blocks.
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          description: Unique submission identifier.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Full submission envelope DTO.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionEnvelope'
+
+components:
+  parameters:
+    PackageIdPathParam:
+      name: packageId
+      in: path
+      required: true
+      description: UUID v4 identifier of the reporting package.
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    ApplicationPackageRequest:
+      type: object
+      required:
+        - organizationId
+        - reportingPeriod
+        - packageType
+        - indicators
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Registered organization UUID.
+        reportingPeriod:
+          type: integer
+          format: int32
+          example: 202610
+          description: Reporting period in YYYYMM format.
+        packageType:
+          type: string
+          enum:
+            - ANNUAL_BALANCE
+            - QUARTERLY_TAX
+        indicators:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/IndicatorValueEntry'
+        envelope:
+          $ref: '#/components/schemas/SubmissionEnvelope'
+
+    IndicatorValueEntry:
+      type: object
+      required:
+        - indicatorCode
+        - metricValue
+      properties:
+        indicatorCode:
+          type: string
+          pattern: '^[A-Z]{3}_[0-9]{3}$'
+          description: Canonical indicator code such as BAL_101.
+        metricValue:
+          type: number
+          format: double
+          minimum: 0
+          description: Non-negative monetary amount rounded to 2 decimal places.
+        currency:
+          type: string
+          default: KZT
+          description: ISO-4217 3-letter currency code.
+
+    PackageSubmissionAccepted:
+      type: object
+      required:
+        - packageId
+        - statusCode
+      properties:
+        packageId:
+          type: string
+          format: uuid
+        statusCode:
+          type: string
+          example: Validation
+        acceptedAt:
+          type: string
+          format: date-time
+
+    PackageStatusResponse:
+      type: object
+      required:
+        - packageId
+        - lifecycleState
+      properties:
+        packageId:
+          type: string
+          format: uuid
+        lifecycleState:
+          type: string
+          enum:
+            - Draft 010
+            - Validation
+            - Approved 020
+            - Error 104: Resubmit
+        errorCode:
+          type: string
+          nullable: true
+          example: '104'
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationFinding'
+
+    ValidationFinding:
+      type: object
+      properties:
+        ruleId:
+          type: string
+        fieldPath:
+          type: string
+        severity:
+          type: string
+          enum:
+            - ERROR
+            - WARNING
+        message:
+          type: string
+
+    DryRunSuccessResult:
+      type: object
+      required:
+        - valid
+        - checkedIndicators
+      properties:
+        valid:
+          type: boolean
+          example: true
+        checkedIndicators:
+          type: integer
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationFinding'
+
+    GatewayErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          example: '104'
+        message:
+          type: string
+        correlationId:
+          type: string
+          format: uuid
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationFinding'
+
+    PaginatedEnvelope:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+      properties:
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalItems:
+          type: integer
+
+    IndicatorDefinition:
+      type: object
+      required:
+        - code
+        - title
+        - unit
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        unit:
+          type: string
+        decimalPrecision:
+          type: integer
+          default: 2
+
+    CategoryNode:
+      type: object
+      required:
+        - categoryId
+        - title
+      properties:
+        categoryId:
+          type: string
+        title:
+          type: string
+        parent:
+          $ref: '#/components/schemas/CategoryNode'
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryNode'
+
+    SubmissionEnvelope:
+      type: object
+      required:
+        - envelopeId
+        - organization
+        - billingContact
+        - technicalContact
+      properties:
+        envelopeId:
+          type: string
+          format: uuid
+        submittedAt:
+          type: string
+          format: date-time
+        billingContact:
+          $ref: '#/components/schemas/ContactInfo'
+        technicalContact:
+          $ref: '#/components/schemas/ContactInfo'
+        organization:
+          $ref: '#/components/schemas/OrganizationProfile'
+
+    ContactInfo:
+      type: object
+      required:
+        - fullName
+        - email
+      properties:
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phoneExtension:
+          type: string
+
+    OrganizationProfile:
+      type: object
+      required:
+        - profileCode
+        - legalEntity
+      properties:
+        profileCode:
+          type: string
+        sectorName:
+          type: string
+        legalEntity:
+          $ref: '#/components/schemas/LegalEntity'
+
+    LegalEntity:
+      type: object
+      required:
+        - registeredName
+        - registration
+      properties:
+        registeredName:
+          type: string
+        taxIdentifier:
+          type: string
+        registration:
+          $ref: '#/components/schemas/RegistrationDetails'
+
+    RegistrationDetails:
+      type: object
+      required:
+        - registryNumber
+        - address
+      properties:
+        registryNumber:
+          type: string
+        registeredOn:
+          type: string
+          format: date
+        address:
+          $ref: '#/components/schemas/AddressInfo'
+
+    AddressInfo:
+      type: object
+      required:
+        - streetLine
+        - city
+        - geoLocation
+      properties:
+        streetLine:
+          type: string
+        city:
+          type: string
+        postalCode:
+          type: string
+        geoLocation:
+          $ref: '#/components/schemas/GeoLocation'
+
+    GeoLocation:
+      type: object
+      required:
+        - regionCode
+        - coordinates
+      properties:
+        regionCode:
+          type: string
+        elevationMeters:
+          type: number
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+
+    Coordinates:
+      type: object
+      required:
+        - latitude
+        - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        crsCode:
+          type: string
+          default: WGS84

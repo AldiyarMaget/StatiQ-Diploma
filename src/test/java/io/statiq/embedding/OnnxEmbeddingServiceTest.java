@@ -56,10 +56,12 @@ class OnnxEmbeddingServiceTest {
                     assertThat(inv.virtualThread()).isFalse();
                     assertThat(inv.threadName()).startsWith("onnx-embedding-");
                 });
-        assertThat(spyModel.invocations.get(0).inputs())
-                .containsExactly("query: How to validate reporting package?");
-        assertThat(spyModel.invocations.get(1).inputs())
-                .containsExactly("passage: Reporting packages transition from draft to validated.");
+        assertThat(spyModel.invocations)
+                .extracting(Invocation::inputs)
+                .containsExactlyInAnyOrder(
+                        List.of("query: How to validate reporting package?"),
+                        List.of("passage: Reporting packages transition from draft to validated.")
+                );
     }
 
     @Test

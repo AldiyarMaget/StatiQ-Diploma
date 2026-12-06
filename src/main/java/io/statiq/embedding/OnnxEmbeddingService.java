@@ -77,6 +77,10 @@ public class OnnxEmbeddingService {
         return embedRawOnPlatformPool(prefixed).content().vector();
     }
 
+    public List<float[]> embedPassages(List<String> passages) {
+        return embedAllPassages(passages);
+    }
+
     public List<float[]> embedAllPassages(List<String> passages) {
         return embedAll(passages, EmbeddingInputType.PASSAGE);
     }
