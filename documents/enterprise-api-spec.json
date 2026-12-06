@@ -1,0 +1,382 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Enterprise Reference & Audit Service API",
+    "version": "1.2.0",
+    "description": "REST contract for querying organization registry profiles, active reporting calendars, and immutable submission audit logs."
+  },
+  "servers": [
+    {
+      "url": "https://api.statiq-enterprise.example/reference",
+      "description": "Production Reference & Audit Service"
+    }
+  ],
+  "paths": {
+    "/api/v1/registries/organizations/{organizationId}": {
+      "get": {
+        "operationId": "getOrganizationRegistryRecord",
+        "tags": ["Registries"],
+        "summary": "Fetch canonical organization profile from the central registry",
+        "description": "Returns the authoritative organization record, classification tier, and active compliance status.",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "description": "Unique UUID of the registered legal entity.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organization registry record found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRegistryRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          }
+        }
+      }
+    },
+    "/api/v1/registries/reporting-periods": {
+      "get": {
+        "operationId": "listReportingPeriods",
+        "tags": ["Registries", "Calendars"],
+        "summary": "List open and closed reporting periods",
+        "description": "Lists submission windows, grace deadlines, and closure timestamps for annual and quarterly cycles.",
+        "parameters": [
+          {
+            "name": "fiscalYear",
+            "in": "query",
+            "required": false,
+            "description": "Four-digit fiscal year filter.",
+            "schema": {
+              "type": "integer",
+              "minimum": 2020,
+              "maximum": 2100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter by window state (OPEN, GRACE, CLOSED).",
+            "schema": {
+              "type": "string",
+              "enum": ["OPEN", "GRACE", "CLOSED"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of configured reporting periods.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportingPeriodWindow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/api/v1/audit/events": {
+      "get": {
+        "operationId": "queryAuditEvents",
+        "tags": ["Audit"],
+        "summary": "Search immutable audit trail events for package transitions",
+        "description": "Queries state transition logs, operator actions, and validation failure codes across a bounded time range.",
+        "parameters": [
+          {
+            "name": "packageId",
+            "in": "query",
+            "required": false,
+            "description": "Optional package UUID filter.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fromTimestamp",
+            "in": "query",
+            "required": true,
+            "description": "Inclusive ISO-8601 UTC start timestamp.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toTimestamp",
+            "in": "query",
+            "required": true,
+            "description": "Exclusive ISO-8601 UTC end timestamp.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching audit event entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEventRecord"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          }
+        }
+      }
+    },
+    "/api/v1/audit/exports": {
+      "post": {
+        "operationId": "createAuditExportJob",
+        "tags": ["Audit", "Exports"],
+        "summary": "Create an asynchronous signed audit archive export job",
+        "description": "Initiates generation of a tamper-evident CSV or JSONL audit archive for compliance review.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Audit export job accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditExportJobStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntityError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequestError": {
+        "description": "400 Bad Request: Malformed syntax, missing mandatory parameter, or invalid UUID format.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "UnauthorizedError": {
+        "description": "401 Unauthorized: Missing, expired, or revoked Bearer JWT credential.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "UnprocessableEntityError": {
+        "description": "422 Unprocessable Entity: Syntactically valid JSON that violates business constraints or date range rules.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "OrganizationRegistryRecord": {
+        "type": "object",
+        "required": ["organizationId", "legalName", "complianceTier"],
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "complianceTier": {
+            "type": "string",
+            "enum": ["TIER_1_CRITICAL", "TIER_2_STANDARD", "TIER_3_EXEMPT"]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReportingPeriodWindow": {
+        "type": "object",
+        "required": ["periodCode", "windowState", "submissionDeadline"],
+        "properties": {
+          "periodCode": {
+            "type": "integer",
+            "example": 202610
+          },
+          "windowState": {
+            "type": "string",
+            "enum": ["OPEN", "GRACE", "CLOSED"]
+          },
+          "submissionDeadline": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AuditEventRecord": {
+        "type": "object",
+        "required": ["eventId", "occurredAt", "actorRole", "action"],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "packageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcomeCode": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditExportRequest": {
+        "type": "object",
+        "required": ["fromTimestamp", "toTimestamp", "format"],
+        "properties": {
+          "fromTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "toTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "format": {
+            "type": "string",
+            "enum": ["CSV", "JSONL"]
+          }
+        }
+      },
+      "AuditExportJobStatus": {
+        "type": "object",
+        "required": ["jobId", "state"],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["QUEUED", "RUNNING", "COMPLETED", "FAILED"]
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["status", "errorCode", "title", "detail"],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "enum": [400, 401, 422]
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldViolation"
+            }
+          }
+        }
+      },
+      "FieldViolation": {
+        "type": "object",
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
