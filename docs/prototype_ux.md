@@ -25,7 +25,7 @@ The web application (React, Vite, TypeScript) provides a responsive, single-page
 |  [Ingested Sources]               |  [User]: How do I submit an annual balance reporting package,  |
 |  * core-regulations.md            |          and what happens if validation status 104 is returned?|
 |  * metadata-dictionary.md         |                                                                |
-|  * meta-swagger.json              |  [StatIQ Assistant] [Mode: User] [Intent: PROCESS_GUIDELINE]   |
+|  * reporting-gateway-api.yaml     |  [StatIQ Assistant] [Mode: User] [Intent: PROCESS_GUIDELINE]   |
 |                                   |                                                                |
 |  [Active Service Status]          |  To submit the annual balance reporting package, follow this   |
 |  ✓ Core Service: Ready            |  procedural sequence:                                          |
@@ -148,7 +148,7 @@ The web application (React, Vite, TypeScript) provides a responsive, single-page
 | - 400 Bad Request: Schema validation failure (returns code `104` with detail list).                |
 | - 401 Unauthorized: Expired or invalid Bearer token.                                               |
 |                                                                                                    |
-| 📎 Source: meta-swagger.json (Path: /api/v1/packages/submit [POST])                                |
+| 📎 Source: reporting-gateway-api.yaml (Path: /api/v1/packages/submit [POST])                       |
 +----------------------------------------------------------------------------------------------------+
 ```
 
@@ -196,7 +196,7 @@ Processes natural language queries and returns role-adapted responses with groun
 #### Baseline Response Format (`200 OK` - Synchronous JSON):
 ```json
 {
-  "answer": "### Endpoint Signature\n`POST /api/v1/packages/submit`\n\n```json\n{\n  \"organizationId\": \"string (UUID, required)\",\n  \"packageType\": \"string (enum)\"\n}\n```\n\n📎 **Source:** [meta-swagger.json]"
+  "answer": "### Endpoint Signature\n`POST /api/v1/packages/submit`\n\n```json\n{\n  \"organizationId\": \"string (UUID, required)\",\n  \"packageType\": \"string (enum)\"\n}\n```\n\n📎 **Source:** [reporting-gateway-api.yaml]"
 }
 ```
 
