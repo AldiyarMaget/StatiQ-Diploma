@@ -56,3 +56,8 @@ application-local.yml
 application-local.properties
 application-secrets.yml
 application-secrets.properties
+
+# Frontend (React / Vite)
+node_modules/
+dist/
+client/.env.local
