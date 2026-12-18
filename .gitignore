@@ -61,3 +61,6 @@ application-secrets.properties
 node_modules/
 dist/
 client/.env.local
+
+# Local agent instructions
+AGENTS.md

@@ -29,13 +29,13 @@ Enterprise documentation environments require managing relational metadata (docu
 | **ACID & Transactional Co-location** | **Native ACID boundary.** Relational metadata, RBAC tables, and embeddings are committed within atomic transactions. | **Eventual consistency / Dual-Write.** Requires application-level two-phase synchronization with the primary relational database. | **Embedded MVCC.** Robust single-engine versioning via Apache Arrow manifests; lacks native SQL relational query capabilities. |
 | **Hybrid Search Integration** | **Native multi-index engine.** Executes full-text `tsvector` and vector HNSW in co-located storage; fusion requires SQL CTE/window functions. | **Engine-specific / External.** Qdrant supports payload filters and sparse vectors; advanced lexical search often requires an external search engine. | **Fast columnar scan.** Integrates basic full-text indexing, but complex linguistic dictionaries require external tokenizers. |
 | **Operational & Maintenance Overhead** | **Moderate to High.** Requires careful tuning of `shared_buffers`, `maintenance_work_mem`, and autovacuum thresholds to prevent vector bloat. | **Low to Moderate.** Self-contained binary/container with built-in memory management, automated quantization, and snapshotting. | **Minimal.** Zero standalone server processes; operates directly within application memory and storage directories. |
-| **ANN Query Latency & Scaling** | **Fast (<15 ms for 100k vectors)** when HNSW graphs are RAM-resident; latency degrades significantly if graphs swap to disk. | **Superior (<5 ms for 10M+ vectors).** Highly tuned SIMD-accelerated filtering, Product Quantization (PQ), and native memory mapping. | **Fast (<10 ms for embedded workloads).** Columnar disk-backed scanning with low idle overhead. |
+| **ANN Query Latency & Scaling** | **Fast (<15 ms for 100k vectors)** *(analytical/literature-based estimate prior to local benchmarking)* when HNSW graphs are RAM-resident; latency degrades significantly if graphs swap to disk. | **Superior (<5 ms for 10M+ vectors)** *(analytical/literature-based estimate)*. Highly tuned SIMD-accelerated filtering, Product Quantization (PQ), and native memory mapping. | **Fast (<10 ms for embedded workloads)** *(analytical/literature-based estimate)*. Columnar disk-backed scanning with low idle overhead. |
 | **Hardware & Memory Footprint** | **Shared memory model.** Competes for PostgreSQL buffer cache across relational data, GIN text indexes, and HNSW graphs. | **Dedicated allocation.** Requires substantial dedicated memory allocations to ensure HNSW graphs remain fully in RAM. | **Extremely lightweight.** Zero background server overhead; optimal for embedded and single-tenant applications. |
 
 ### Architectural Trade-Off Analysis & Selection Rationale
 Standalone vector databases like Qdrant offer superior raw vector query throughput and simpler vector-specific memory management at large scales (10M+ vectors). Embedded formats like LanceDB provide remarkable efficiency via Arrow MVCC for file-centric workflows.
 
-However, StatIQ's core challenge is data co-location: every documentation chunk is strictly bound to enterprise access roles, schema provenance, and relational metadata. Adopting a bifurcated architecture (PostgreSQL for metadata + Qdrant for vectors) introduces the classic "dual-write" vulnerability and synchronization latency during document updates (supported by VBASE findings; Zhang et al., 2023). 
+However, StatIQ's core challenge is data co-location: every documentation chunk is strictly bound to enterprise access roles, schema provenance, and relational metadata. Adopting a bifurcated architecture (PostgreSQL for metadata + Qdrant for vectors) introduces the classic "dual-write" vulnerability and synchronization latency during document updates (supported by VBASE findings [14]).
 
 While PostgreSQL 16 with `pgvector` requires continuous DBA maintenance (monitoring HNSW memory residency and autovacuum bloat), it guarantees atomic consistency between document metadata, relational access matrices, lexical full-text indexes, and vector embeddings within a single ACID-compliant engine.
 
@@ -45,7 +45,7 @@ While PostgreSQL 16 with `pgvector` requires continuous DBA maintenance (monitor
 
 ## 3. Decision Area 2: Backend Server Platform & Runtime Framework
 
-The server-side component must parse complex hierarchical OpenAPI ASTs, execute deterministic routing logic, manage connection pools, and integrate with remote LLM streaming endpoints.
+The server-side component must parse complex hierarchical OpenAPI ASTs, execute deterministic routing logic, manage connection pools, and integrate with remote LLM endpoints (synchronous JSON delivery in MVP; SSE streaming as Target Extension).
 
 ### Evaluated Alternatives
 * **Option A: Java 21 / Spring Boot 3.2.5 (Selected)** — Enterprise-grade JVM platform leveraging virtual threads (Project Loom), strict compile-time typing, comprehensive enterprise middleware (Spring Security, Micrometer), and LangChain4j.
@@ -87,18 +87,18 @@ Enterprise knowledge repositories containing mixed descriptive guidelines and ex
 |---|---|---|---|
 | **Alphanumeric & Identifier Accuracy** | **Superior.** Full-text lexical search guarantees exact matching for status codes, method verbs, and parameter IDs. | **Poor.** Semantic drift; exact alphanumeric tokens are treated as low-frequency arbitrary points in vector space. | **Superior.** Hybrid first stage captures exact tokens, and cross-encoder refines conceptual ranking. |
 | **Cross-Domain Context Isolation** | **Deterministic.** Semantic routing classifies query intent prior to lookup, eliminating cross-domain noise. | **None.** Regulatory queries retrieve irrelevant API schemas, causing prompt contamination. | **Moderate.** Reranker re-scores candidates but does not prevent out-of-domain chunks from entering the initial Top-K. |
-| **Inference Latency Profile** | **Moderate (25–45 ms).** Local routing (5–10 ms) + in-process vectorization (10–18 ms) + SQL CTE fusion (10–17 ms). | **Minimal (<15 ms).** Single approximate vector nearest-neighbor query in the database engine. | **High (150–350 ms).** Cross-encoder runs heavy quadratic-attention neural inference across candidate passages. |
+| **Inference Latency Profile** | **Moderate (25–45 ms core search; p95 $\le 95\text{ ms}$ total pre-generation SLA).** *(Analytical/literature-based estimates prior to local benchmarking)*: intent + ONNX vectorization ($\le 25\text{ ms}$), SQL CTE RRF ($\le 35\text{ ms}$), plus application/prompt assembly overhead ($\le 35\text{ ms}$). | **Minimal (<15 ms)** *(analytical/literature-based estimate)*. Single approximate vector nearest-neighbor query in the database engine. | **High (150–350 ms)** *(analytical/literature-based estimate)*. Cross-encoder runs heavy quadratic-attention neural inference across candidate passages. |
 | **Hardware & Compute Constraints** | **CPU-only SLA.** Fully functional on standard commodity multi-core enterprise CPUs without GPU acceleration. | **CPU-only capable.** Low computational overhead during graph traversal and dot-product calculations. | **GPU strictly required.** Running deep cross-encoders on CPU cores breaches interactive SLA limits (>400 ms). |
 | **Algorithmic Complexity & Tuning** | **Moderate.** Requires tuning the RRF constant ($k=60$) and calibrating domain intent anchor thresholds. | **Low.** Simple hyperparameter configuration (similarity threshold, Top-$K$). | **High.** Requires managing secondary model weights, batch inference sizing, and context truncation limits. |
 
 ### Architectural Trade-Off Analysis & Selection Rationale
 In information retrieval literature, a Two-Stage Hybrid Pipeline with a Cross-Encoder (Option C) represents the empirical quality benchmark for complex ranking. 
 
-However, the rejection of Option C in StatIQ is not due to algorithmic inferiority, but to **strict operational and hardware SLA constraints**. Deploying a cross-encoder model requires dedicated GPU infrastructure to maintain sub-second response times. In an enterprise CPU-only deployment environment, executing neural cross-attention over 50 candidate passages adds 150–350 ms of compute latency, exceeding our interactive latency budget.
+However, the rejection of Option C in StatIQ is not due to algorithmic inferiority, but to **strict operational and hardware SLA constraints**. Deploying a cross-encoder model requires dedicated GPU infrastructure to maintain sub-second response times. In an enterprise CPU-only deployment environment, executing neural cross-attention over 50 candidate passages adds an estimated 150–350 ms of compute latency *(analytical/literature-based estimate prior to local benchmarking)*, breaching the interactive pre-generation SLA ($\text{p95} \le 95\text{ ms}$).
 
 Pure dense retrieval (Option B) is discarded because dense embeddings fundamentally fail to index isolated alphanumeric tokens (HTTP status codes, enum tags, parameter keys).
 
-Option A provides the optimal trade-off: pre-retrieval semantic routing isolates document silos, and parallel lexical (`tsvector`) and dense (`pgvector`) queries fused via Reciprocal Rank Fusion reliably capture both exact tokens and conceptual semantics within a realistic 25–45 ms CPU latency window.
+Option A provides the optimal trade-off: pre-retrieval semantic routing isolates document silos, and parallel lexical (`tsvector`) and dense (`pgvector`) queries fused via Reciprocal Rank Fusion reliably capture both exact tokens and conceptual semantics within an analytical 25–45 ms core search estimate and the end-to-end **pre-generation SLA of $\text{p95} \le 95\text{ ms}$** (intent + ONNX $\le 25\text{ ms}$, DB RRF $\le 35\text{ ms}$, application overhead $\le 35\text{ ms}$).
 
 **Decision:** **Hybrid Sparse-Dense Retrieval (RRF) with Local Semantic Routing** is selected.
 
@@ -108,6 +108,12 @@ Option A provides the optimal trade-off: pre-retrieval semantic routing isolates
 
 | Architecture Layer | Selected Technology | Primary Requirement Justification | Acknowledged Engineering Trade-Off |
 |---|---|---|---|
-| **Data & Vector Storage** | **PostgreSQL 16 + pgvector** | Unified ACID boundary for metadata, RBAC rules, and vector embeddings; eliminates dual-write synchronization risks. | Requires dedicated DBA tuning for HNSW RAM residency and autovacuum vector bloat prevention. |
-| **Server Runtime** | **Java 21 / Spring Boot 3.2.5** | Type-safe AST parsing of OpenAPI models, enterprise telemetry, and unified backend governance. | Requires platform thread pool isolation for JNI ONNX inference to prevent Project Loom carrier thread pinning. |
-| **Search & Routing** | **Hybrid RRF + Semantic Router** | Deterministic context isolation; captures exact alphanumeric codes and conceptual queries within CPU SLA limits. | Omits cross-encoder neural reranking to maintain interactive sub-50 ms latency without GPU dependencies. |
+| **Data & Vector Storage** | **PostgreSQL 16 + pgvector** | **NFR-02, NFR-01:** Unified ACID boundary for metadata, RBAC rules, and vector embeddings; eliminates dual-write synchronization risks while meeting DB RRF latency ($\le 35\text{ ms}$). | Requires dedicated DBA tuning for HNSW RAM residency and autovacuum vector bloat prevention. |
+| **Server Runtime** | **Java 21 / Spring Boot 3.2.5** | **FR-01, NFR-03, NFR-04:** Type-safe AST parsing of OpenAPI models (`SwaggerSplitter`), bounded two-pass memory, enterprise telemetry, and unified backend governance. | Requires platform thread pool isolation (`FixedThreadPool`) for JNI ONNX inference to prevent Project Loom carrier thread pinning. |
+| **Search & Routing** | **Hybrid RRF + Semantic Router** | **FR-03, FR-04, NFR-01:** Deterministic context isolation; captures exact alphanumeric codes and conceptual queries within the unified pre-generation CPU SLA ($\text{p95} \le 95\text{ ms}$). | Omits cross-encoder neural reranking to keep pre-generation p95 latency $\le 95\text{ ms}$ without GPU dependencies. |
+
+---
+
+## 6. References
+
+[14] Q. Zhang et al., "VBASE: Unifying Online Vector Similarity Search and Relational Queries via Relaxed Monotonicity," in *Proc. 17th USENIX Symp. Oper. Syst. Des. Implement. (OSDI)*, 2023, pp. 377–395. *(See full bibliography in `docs/literature_review.md`)*.

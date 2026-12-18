@@ -54,24 +54,25 @@ Standard enterprise search tools and generic LLM interfaces fail due to:
 
 **Key Objectives:**
 1. **Stakeholder Validation:** Conduct structured interviews with 3–5 industry practitioners to formalize domain search pain points and distinguish verified operational requirements from assumptions.
-2. **Hierarchical Ingestion Pipeline:** Implement an ingestion engine capable of parsing, chunking, and indexing both Markdown methodology guidelines and structured OpenAPI specifications while preserving schema hierarchies.
-3. **Hybrid Search Architecture:** Develop a hybrid retrieval service combining lexical full-text indexing (PostgreSQL tsvector) and dense vector proximity search (pgvector with HNSW indexing) fused via Reciprocal Rank Fusion (RRF).
-4. **Semantic Query Routing:** Design a lightweight routing component to classify user intent and direct queries to relevant data silos, minimizing contextual noise and retrieval latency.
-5. **Role-Adaptive Web Client:** Construct a responsive Web GUI featuring role-differentiated views (User vs. Analyst), streaming response visualization, and rendering of architectural diagrams and interface workflows.
-6. **Empirical Benchmarking & Evaluation:** Evaluate the system against a standard Dense RAG baseline across retrieval quality metrics (MRR, Recall@K) and execution latency.
+2. **Hierarchical Ingestion Pipeline:** Implement an automated startup ingestion engine (`ApplicationRunner` scanning `./documents`) capable of parsing, chunking, and indexing both Markdown methodology guidelines and structured OpenAPI specifications while preserving schema hierarchies.
+3. **Hybrid Search Architecture:** Develop a hybrid retrieval service combining lexical full-text indexing (PostgreSQL tsvector) and dense vector proximity search (pgvector with HNSW indexing) fused via Reciprocal Rank Fusion (RRF), meeting a pre-generation p95 latency SLA of ≤ 95 ms.
+4. **Semantic Query Routing:** Design a lightweight routing component to classify user intent and direct queries to relevant data silos, minimizing contextual noise and retrieval latency, with deterministic `[INSUFFICIENT_CONTEXT]` refusal (≥ 95% on 50 OOD prompts).
+5. **Role-Adaptive Web Client:** Construct a responsive Web GUI featuring role-differentiated views (User vs. Analyst), synchronous JSON response visualization, source citations, and client-side rendering of Mermaid architectural/workflow diagrams.
+6. **Empirical Benchmarking & Evaluation:** Evaluate the system against a standard Dense RAG baseline across retrieval quality metrics (MRR ≥ 0.85, Recall@3 ≥ 90%, Recall@5 ≥ 95%) and execution latency (pre-generation p95 ≤ 95 ms).
 
 ---
 
 ## 📦 Expected Outcomes & Scope
 
 ### In-Scope (MVP Deliverables):
-* **Server-Side Core:** High-throughput backend service (Java 21 / Spring Boot 3.2.5) orchestrating document parsing, vector indexing, and streaming LLM integration.
+* **Server-Side Core:** High-throughput backend service (Java 21 / Spring Boot 3.2.5) orchestrating startup document parsing (`ApplicationRunner` from `./documents`), vector indexing, and synchronous JSON LLM integration (`POST /api/chat`, `GET /api/status`, `GET /api/health`).
 * **Unified Knowledge Store:** Relational database (PostgreSQL 16 with pgvector) ensuring transactional consistency across document chunks, relational metadata, and high-dimensional embeddings.
 * **Hierarchical Contract Parser:** Specialized chunker for OpenAPI 3.0 (JSON/YAML) and Markdown documentation.
-* **Web Client Application:** Responsive frontend (React / Vite + TypeScript) providing dual-role interaction modes (User vs. Analyst) and real-time diagram rendering.
+* **Web Client Application:** Responsive frontend (React / Vite + TypeScript) providing dual-role interaction modes (User vs. Analyst) and client-side Mermaid SVG diagram rendering.
 * **Deployment:** Containerized deployment configuration using Docker Compose.
 
-### Out-of-Scope (Excluded from Current Stage):
+### Out-of-Scope / Target Extensions (Excluded from MVP Stage):
+* **Target Extensions (Post-MVP):** Server-Sent Events (SSE) token streaming and on-demand multipart file ingestion (`POST /api/ingest`).
 * Processing non-searchable scanned images, audio, or video streams.
 * Multi-region distributed database clustering.
 * Direct write-back or mutating transaction execution into external enterprise systems.
@@ -112,9 +113,17 @@ Standard enterprise search tools and generic LLM interfaces fail due to:
   * [Software Requirements Specification (SRS) & Verification Protocol](docs/requirements.md)
   * [Verification and Evaluation Plan](docs/verification_plan.md)
   * [UX Design, Interactive Scenarios & Prototype Walkthrough](docs/prototype_ux.md)
+* **Academic Integrity & AI Compliance:**
+  * [AI Usage Log (PA1)](docs/ai-log.md)
 
 ### Architectural Diagrams (`/diagrams`)
 * **System Context (C4 Level 1):** [PNG](diagrams/system_context.png) | [Source (Mermaid)](diagrams/sources/system_context.mmd)
 * **Component Architecture (C4 Level 2):** [PNG](diagrams/component_diagram.png) | [Source (Mermaid)](diagrams/sources/component_diagram.mmd)
 * **Execution Flow:** [PNG](diagrams/execution_flow.png) | [Source (Mermaid)](diagrams/sources/execution_flow.mmd)
 * **Use Case Model:** [PNG](diagrams/use_case.png) | [Source (Mermaid)](diagrams/sources/use_case.mmd)
+
+---
+
+## 🤖 AI Use Statement
+
+In accordance with Astana IT University academic integrity guidelines, all system architecture, empirical research, stakeholder interviews, scope decisions, and bibliographic verifications in this project were executed and owned by the author (**Aldiyar Khassenov**). Generative AI tools (Gemini and an AI documentation/coding agent) were used strictly in a supportive capacity for cross-document consistency checks, editorial proofreading, table formatting, and IEEE citation alignment. Full disclosure of tool usage and student verification is documented in the [AI Usage Log](docs/ai-log.md).

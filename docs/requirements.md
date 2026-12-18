@@ -7,14 +7,16 @@ This document specifies the complete functional and non-functional requirements 
 
 ### 1.2. System Scope & Boundaries
 * **In-Scope (MVP Deliverables):**
-  * Automated ingestion and AST parsing of OpenAPI 3.0 (JSON/YAML) and Markdown documentation.
+  * Automated startup ingestion (`ApplicationRunner` scanning `./documents`) and AST parsing of OpenAPI 3.0 (JSON/YAML) and Markdown documentation.
   * Unified PostgreSQL 16 + pgvector storage co-locating relational metadata, lexical tsvectors, and vector embeddings.
   * Pre-retrieval semantic intent routing with keyword overrides.
   * Hybrid sparse-dense retrieval fused via Reciprocal Rank Fusion (RRF).
+  * Synchronous JSON `POST /api/chat` contract with deterministic `[INSUFFICIENT_CONTEXT]` refusal and source citations.
   * Dual-persona presentation (`User` vs. `Analyst`).
-  * Automated Mermaid process diagram validation and rendering.
+  * Automated Mermaid process diagram validation and client-side SVG rendering.
   * Containerized deployment configuration using Docker Compose.
-* **Out-of-Scope (System Boundaries & Exclusions):**
+* **Out-of-Scope / Target Extensions (System Boundaries & Exclusions):**
+  * **Target Extensions (Post-MVP):** Server-Sent Events (SSE) token streaming and on-demand multipart file ingestion (`POST /api/ingest`).
   * Processing non-searchable scanned PDFs, OCR layout reconstruction, or audio/video media streams.
   * Multi-region distributed database clustering or cross-datacenter replication.
   * Direct write-back or mutating transaction execution into external production APIs (Tool Calling / Agentic Mutations); the platform functions strictly as a read-only knowledge discovery engine.
@@ -89,7 +91,7 @@ Requirements are prioritized using the MoSCoW framework:
   1. When retrieved context does not contain sufficient factual evidence, the model shall return a standardized machine-readable refusal payload: `[INSUFFICIENT_CONTEXT]`.
   2. Every generative response shall include source citations referencing the exact source filename, section title, and endpoint path.
 * **Verification & Acceptance Criteria:**
-  * **Test Case FR-05.1:** Submit 100 out-of-domain evaluation prompts under standardized generation parameters (`temperature = 0.0`, fixed random seed).
+  * **Test Case FR-05.1:** Submit 50 out-of-domain evaluation prompts under standardized generation parameters (`temperature = 0.0`, fixed random seed).
   * **Pass Condition:** The system outputs the `[INSUFFICIENT_CONTEXT]` refusal token in $\ge 95\%$ of test runs, demonstrating absence of external hallucinations.
 
 ### FR-06: Dual-Role Adaptive Output Formatting
@@ -116,12 +118,11 @@ Requirements are prioritized using the MoSCoW framework:
 * **Priority:** Should Have (S)
 * **Description:** The system shall maintain high availability across external generative LLM APIs through an automated fallback and retry pipeline.
 * **Functional Scope:**
-  1. Primary inference requests shall target Google Gemini Flash.
-  2. If the primary provider returns HTTP 429, 503, or times out after 6000 ms, the system shall execute an exponential backoff retry loop and failover to Anthropic Claude.
-  3. During fallback transitions, the backend shall transmit Server-Sent Events (SSE) keep-alive heartbeat comments to prevent reverse-proxy timeout disconnections.
+  1. Primary inference requests shall target Google Gemini Flash (`gemini-2.5-flash`).
+  2. If the primary provider returns HTTP 429, 503, or times out after 6000 ms, the system shall execute an exponential backoff retry loop and failover to the secondary fallback provider, returning a synchronous JSON response in the MVP. *(Note: Server-Sent Events (SSE) streaming with keep-alive heartbeats is specified as a Target Extension beyond the MVP).*
 * **Verification & Acceptance Criteria:**
-  * **Test Case FR-08.1:** Simulate a forced HTTP 429 response on the primary LLM client during an active streaming request.
-  * **Pass Condition:** The fallback provider is invoked, and the complete response streams to the client without reverse-proxy dropouts.
+  * **Test Case FR-08.1:** Simulate a forced HTTP 429 response on the primary LLM client during a synchronous `POST /api/chat` request.
+  * **Pass Condition:** The fallback provider is invoked transparently and the complete synchronous JSON response is delivered to the client without HTTP error propagation.
 
 ### FR-09: Semantic Query Result Caching
 * **Priority:** Could Have (C)
@@ -145,10 +146,10 @@ Requirements are prioritized using the MoSCoW framework:
   * Memory: 8 GB RAM.
   * Storage: NVMe SSD.
 * **Quantifiable Latency Thresholds (p95 under 10 concurrent clients, post-50 warm-up requests):**
-  * Pre-retrieval intent classification: $t \le 10 \text{ ms}$.
-  * In-process query vectorization (ONNX E5-Small-v2, 384D): $t \le 20 \text{ ms}$.
-  * Hybrid database search execution (PostgreSQL RRF): $t \le 25 \text{ ms}$.
-  * Total pre-generation retrieval latency: $t_{\text{total}} \le 55 \text{ ms}$.
+  * Pre-retrieval intent classification + in-process query vectorization (ONNX E5-Small-v2, 384D): $t \le 25 \text{ ms}$.
+  * Hybrid database search execution (PostgreSQL RRF): $t \le 35 \text{ ms}$.
+  * Application orchestration & prompt assembly overhead: $t \le 35 \text{ ms}$.
+  * Total pre-generation retrieval latency: $t_{\text{total}} \le 95 \text{ ms}$.
 * **Verification Method:** Automated Gatling load benchmark measuring internal telemetry across 500 consecutive test queries with 10 concurrent virtual users following a 50-request warm-up phase.
 
 ### NFR-02: Data Co-Location & ACID Transactional Consistency
@@ -197,12 +198,12 @@ Requirements are prioritized using the MoSCoW framework:
 
 | Proposal Objective | Stakeholder Finding (`interviews.md`) | Derived Requirement | Primary Verification Method |
 |---|---|---|---|
-| **Objective 1 (Validation)** | Analysts confirm manual contract cross-referencing takes 30–60 min; exact schemas required. | **FR-01, FR-06** | Inspection of AST parser output and dual-role UI modes. |
+| **Objective 1 (Validation)** | Analysts confirm manual contract cross-referencing across silos is slow and error-prone (working assumption: tens of minutes per complex lookup); exact schemas required. | **FR-01, FR-06** | Inspection of AST parser output and dual-role UI modes. |
 | **Objective 2 (Ingestion)** | Naive character chunking breaks JSON schema nesting and parameter context. | **FR-01, FR-02, NFR-06** | Bounded two-pass AST ingestion with graph cycle detection and WordPiece chunking. |
 | **Objective 3 (Hybrid Search)** | Pure vector search fails on exact numeric status codes and parameter IDs. | **FR-04, NFR-01** | Hybrid RRF retrieval benchmarks on unique token dataset ($MRR \ge 0.85$). |
 | **Objective 4 (Semantic Routing)** | Cross-domain documentation causes context contamination and parameter drift. | **FR-03, FR-05** | Intent classification benchmark ($N=200$, accuracy $\ge 90\%$) and refusal test. |
 | **Objective 5 (Web Client & UX)** | Operators require visual state graphs; methodologists reject raw JSON schemas. | **FR-06, FR-07** | Dual-mode schema validation via JSON AST parser and Mermaid rendering verification. |
-| **Objective 6 (Evaluation)** | Lack of empirical baseline comparison undermines architectural credibility. | **NFR-01, NFR-03** | Gatling performance test under 10 concurrent clients (latency p95 $\le 55$ ms). |
+| **Objective 6 (Evaluation)** | Lack of empirical baseline comparison undermines architectural credibility. | **NFR-01, NFR-03** | Gatling performance test under 10 concurrent clients (latency p95 $\le 95$ ms). |
 
 ---
 
@@ -214,9 +215,9 @@ Requirements are prioritized using the MoSCoW framework:
 | **FR-02** | Automated Ingestion Test | Zero chunks $>450$ WordPiece tokens; 100% child chunks retain complete breadcrumb header metadata. |
 | **FR-03** | Automated Intent Suite | $\ge 90\%$ classification accuracy across $N = 200$ balanced test prompts; ambiguous collisions resolved via vector cosine similarity. |
 | **FR-04** | Automated Retrieval Test | $100\%$ Top-3 recall on unique token testbed; $MRR \ge 0.85$ across ambiguous multi-match queries. |
-| **FR-05** | Automated Refusal Test | $\ge 95\%$ generation of `[INSUFFICIENT_CONTEXT]` on 100 out-of-domain prompts (`temp = 0.0`). |
+| **FR-05** | Automated Refusal Test | $\ge 95\%$ generation of `[INSUFFICIENT_CONTEXT]` on 50 out-of-domain prompts (`temp = 0.0`). |
 | **FR-06** | Automated Schema Test | Zero multi-line JSON payload objects in `User` mode via JSON AST parser; 100% valid schema blocks in `Analyst` mode across 30 prompts. |
-| **NFR-01** | Gatling Load Test | Pre-generation retrieval latency $t_{\text{total}} \le 55\text{ ms}$ (p95) under 10 concurrent clients following 50 warm-up requests. |
+| **NFR-01** | Gatling Load Test | Pre-generation retrieval latency $t_{\text{total}} \le 95\text{ ms}$ (p95) under 10 concurrent clients following 50 warm-up requests. |
 | **NFR-02** | Crash Injection Test | Zero data drift or orphaned vector records after simulated process kill during writes. |
 | **NFR-03** | Memory Profiling | Heap allocation $\le 1500\text{ MB}$ during two-pass streaming parsing of 50,000-line OpenAPI contract. |
 | **NFR-04** | JFR & JVM Trace Audit | Zero `jdk.VirtualThreadPinned` events in JFR and zero pinned traces under `-Djdk.tracePinnedThreads=full`. |

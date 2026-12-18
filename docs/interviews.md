@@ -14,9 +14,11 @@ The study engaged 4 practicing IT professionals representing the primary target 
 All participants actively work with complex corporate software ecosystems, multi-service API registries, or internal regulatory knowledge bases within the regional IT industry (Astana / Almaty).
 
 ### 1.2. Protocol & Data Collection Procedure
-* **Format:** Semi-structured qualitative inquiry consisting of a structured online questionnaire followed by short clarifying discussions (15–20 minutes) to probe operational bottlenecks in detail.
+* **Study Period & Duration:** Conducted in **September–October 2026**; each semi-structured clarifying session lasted **15–20 minutes** following an initial structured questionnaire.
+* **Participant Profile:** Four anonymized practicing IT specialists from **FinTech and Enterprise IT** organizations (Astana / Almaty).
+* **Format:** Semi-structured qualitative inquiry consisting of a structured online questionnaire followed by short clarifying discussions to probe operational bottlenecks in detail.
 * **Working Language:** The inquiry was conducted in Russian (the operational language of the surveyed teams). Responses have been translated, consolidated, and documented below for repository standardization.
-* **Confidentiality Notice:** In compliance with repository requirements (Step 4), all personal identifying details, proprietary organization names, and internal credentials have been omitted.
+* **Confidentiality Notice:** In compliance with repository confidentiality standards, all personal identifying details, proprietary organization names, and internal credentials have been omitted.
 
 ### 1.3. Standard Inquiry Topics
 1. **Search Workflows & Tooling:** Current mechanisms for navigating API specifications and regulatory guidelines (Swagger UI, Confluence, internal repositories, Ctrl+F) and their practical limitations.
@@ -60,7 +62,7 @@ The table below contrasts our pre-project engineering assumptions with the empir
 
 | # | Initial Engineering Assumption | Empirical Status | Verified Stakeholder Finding | Resulting Architectural & System Requirement |
 |---|---|---|---|---|
-| **1** | Technical analysts primarily search for nested JSON schemas and parameter types rather than high-level narrative prose. | **Confirmed** | Analysts confirmed that 70%+ of inquiry time is spent finding exact payload structures, field types, and required headers rather than conceptual overviews. | Prioritize structural AST-based schema extraction over generic narrative text chunking. |
+| **1** | Technical analysts primarily search for nested JSON schemas and parameter types rather than high-level narrative prose. | **Confirmed** | Analysts confirmed that the majority of their API inquiry time is spent locating exact payload structures, field types, and required headers rather than conceptual overviews. | Prioritize structural AST-based schema extraction over generic narrative text chunking. |
 | **2** | A single uniform response format is sufficient for all system users across an organization. | **Refuted** | Regulatory analysts are overwhelmed by raw JSON schemas, whereas technical engineers find conversational prose unhelpful for contract validation. | Implement dual-persona presentation modes (`User` vs. `Analyst`) to tailor outputs to role context. |
 | **3** | Standard fixed-size character chunking (e.g., 500–1000 tokens) is adequate for indexing OpenAPI specifications. | **Refuted** | Arbitrary token splitting cuts across JSON object hierarchies, severing parameters from parent endpoints and breaking schema references. | Implement a dedicated structural parser that indexes complete endpoints and associated schemas as atomic semantic units. |
 | **4** | Lexical full-text search remains strictly necessary alongside dense semantic embeddings. | **Confirmed** | Practitioners emphasized that dense vector models fail on exact alphanumeric codes, enum values, and parameter identifiers due to semantic dilution. | Adopt a hybrid retrieval pipeline fusing lexical inverted indexing with dense vector similarity via Reciprocal Rank Fusion (RRF). |
@@ -78,3 +80,13 @@ The empirical findings directly justify the following core software requirements
 * **FR-05 (Grounded Response Generation and Deterministic Refusal):** Every generated response must provide verifiable citations referencing source document titles and sections, deterministically refusing ungrounded inquiries.
 * **FR-06 (Dual-Role Adaptive Output Formatting):** The user interface must support distinct operational views: a technical mode providing complete schemas and contracts, and a general user mode providing structured guidance.
 * **FR-07 (Interactive Workflow & State Diagram Rendering):** The system must detect procedural state lifecycles and render interactive visual workflow graphs for operational troubleshooting.
+
+---
+
+## 5. Remaining Open Assumptions
+
+While the stakeholder interviews validated the core architectural direction, three empirical hypotheses remain unverified at PA1 and are scheduled for quantitative validation during MVP evaluation (Weeks 8–9):
+
+1. **Cross-Domain Lookup Time Savings (Working Assumption):** Qualitative evidence confirms manual cross-referencing across Swagger UI and Confluence/manuals is slow and error-prone (working assumption: tens of minutes per complex cross-domain lookup). Actual end-to-end time reduction using StatIQ will be measured against manual workflows during Week 8–9 user scenario testing.
+2. **Dual-Role Cognitive Load Reduction:** Separating `User` and `Analyst` prompts is hypothesized to eliminate technical schema clutter for non-technical specialists without omitting necessary procedural details; this will be validated through structured dual-mode output audits (FR-06).
+3. **Generalization of Swagger Penalty Weights:** The RRF Swagger penalization heuristic is expected to suppress API schema noise on regulatory queries without starving legitimate cross-domain queries; optimal penalty thresholds will be calibrated on the 250-query evaluation suite in Week 9.

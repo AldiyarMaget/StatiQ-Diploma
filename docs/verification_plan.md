@@ -58,8 +58,8 @@ Validates the complete HTTP request and response cycle via Spring Boot `MockMvc`
   * Validates role-adaptive output generation:
     * In `User` mode: verifies step-by-step guidance and suppression of raw JSON schema code blocks.
     * In `Analyst` mode: verifies inclusion of endpoint signatures, parameter lists, and structured schema specifications.
-  * Verifies provenance and citation attribution: confirms factual responses append verified source markers (`📎 **Источник:** [файл]`).
-  * Validates out-of-domain query handling: verifies the system transparently identifies ungrounded questions and appends the standard domain disclaimer.
+  * Verifies provenance and citation attribution: confirms factual responses append verified source markers (`📎 Source: [file]` / `📎 Источник: [файл]`).
+  * Validates out-of-domain query handling across 50 negative prompts: verifies the system outputs the deterministic `[INSUFFICIENT_CONTEXT]` refusal marker (`>= 95%`).
 
 ### 2.4. Tier 4: Empirical Benchmark Execution
 Automated benchmark harness evaluating retrieval quality, ranking accuracy, and execution latency across standardized query suites.
@@ -91,18 +91,19 @@ Quantifies LLM output fidelity and grounding adherence:
 2. **Source Citation Completeness ($C_{\text{src}}$):** Proportion of factual responses containing verified file references:
    *Target SLA:* $C_{\text{src}} = 100\%$ across grounded corpus inquiries.
 
-3. **Domain Grounding Transparency ($T_{\text{ood}}$):** Successful identification rate of out-of-domain questions with transparent contextual boundaries:
+3. **Domain Grounding Transparency ($T_{\text{ood}}$):** Successful emission of the deterministic `[INSUFFICIENT_CONTEXT]` refusal marker across **50 out-of-domain negative prompts**:
    *Target SLA:* $T_{\text{ood}} \ge 95\%$.
 
 ### 3.3. Performance & Latency SLAs
-Measured on the reference compute environment under sustained load:
+Measured on the reference compute environment under sustained load ($C=10$ concurrent clients, post-50 warm-up requests):
 
 | Pipeline Stage | Metric Description | Target Threshold (p95) |
 |---|---|---|
-| **Semantic Intent Classification** | On-device ONNX embedding + anchor cosine calculation | $\le 25 \text{ ms}$ |
-| **Database Retrieval & Re-ranking** | `pgvector` HNSW lookup + heuristic domain re-scoring | $\le 35 \text{ ms}$ |
+| **Semantic Intent & ONNX Vectorization** | On-device ONNX embedding + anchor cosine calculation | $\le 25 \text{ ms}$ |
+| **Database Retrieval & Re-ranking** | `pgvector` HNSW + `tsvector` RRF lookup + heuristic domain re-scoring | $\le 35 \text{ ms}$ |
+| **Application & Prompt Overhead** | Spring Boot request dispatch, serialization, and `PromptBuilder` assembly | $\le 35 \text{ ms}$ |
 | **Total Pre-Generation Latency** | Full retrieval and prompt assembly pipeline ($C=10$) | $\le 95 \text{ ms}$ |
-| **End-to-End Interactive Roundtrip** | Full response generation including external LLM API | $\le 3000 \text{ ms}$ |
+| **End-to-End Interactive Roundtrip** | Full synchronous JSON response generation including external LLM API | $\le 3000 \text{ ms}$ |
 
 ---
 
@@ -139,7 +140,7 @@ Performance measurements are orchestrated via automated load test runners:
 
 ## 5. Baseline Solution for Empirical Comparison
 
-To substantiate the architectural advantages of StatIQ, the system is benchmarked against the canonical baseline architecture established in literature (Lewis et al., 2020; Gao et al., 2023):
+To substantiate the architectural advantages of StatIQ, the system is benchmarked against the canonical baseline architecture established in literature [1], [13] *(see `docs/literature_review.md`)*:
 
 ### 5.1. Baseline Architecture Specification: Naive Dense RAG
 * **Ingestion Strategy:** Standard naive sliding-window text chunking (fixed window of 512 tokens with 50-token overlap). No structural OpenAPI parsing; JSON/YAML contracts are split linearly as flat text.
@@ -151,7 +152,7 @@ To substantiate the architectural advantages of StatIQ, the system is benchmarke
 
 The empirical benchmark is structured to validate four formal performance hypotheses:
 
-| Evaluation Dimension | Naive Dense RAG Baseline (Lewis et al., 2020) | StatIQ Target Platform (Proposed) | Target Demonstration Hypothesis |
+| Evaluation Dimension | Naive Dense RAG Baseline [1] | StatIQ Target Platform (Proposed) | Target Demonstration Hypothesis |
 |---|---|---|---|
 | **Alphanumeric Code Retrieval** | Fails on exact status codes and parameter IDs due to semantic vector dilution. | Multi-stage retrieval with keyword density scoring guarantees exact token retrieval. | StatIQ achieves $\ge 25\%$ improvement in Recall@3 on exact code queries. |
 | **OpenAPI Contract Integrity** | Slices through JSON brackets, detaching parameters from endpoints. | `SwaggerSplitter` indexes complete operations with parameter context intact. | Parameter error rate drops from $>15\%$ (Baseline) to $<5\%$ (StatIQ). |

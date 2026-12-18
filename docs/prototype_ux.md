@@ -240,6 +240,6 @@ The interactive prototype demonstrates the realization of the system requirement
 
 1. **Deterministic Role Adaptation (FR-06):** Switching between `User` and `Analyst` modes triggers immediate prompt adaptation in `PromptBuilder`, eliminating JSON noise for operational users while ensuring complete schema visibility for technical staff.
 2. **Dynamic Workflow Rendering (FR-07):** Generative responses describing multi-state lifecycles compile into SVG state flowcharts via client-side Mermaid.js, backed by syntax verification in `MermaidPostProcessor`.
-3. **Traceable Attribution (FR-05):** Every conversational turn surfaces source citations linking directly to the underlying documentation source.
-4. **Reliable Response Delivery:** Atomic response delivery ensures complete Mermaid graph syntax integrity prior to client-side visualization.
+3. **Traceable Attribution & Deterministic Refusal (FR-05):** Every grounded conversational turn surfaces source citations linking directly to the underlying documentation source, while ungrounded out-of-domain queries deterministically emit `[INSUFFICIENT_CONTEXT]`.
+4. **Reliable Response Delivery:** Atomic synchronous JSON delivery (`POST /api/chat`) ensures complete Mermaid graph syntax integrity prior to client-side visualization within the pre-generation SLA ($\text{p95} \le 95\text{ ms}$).
 

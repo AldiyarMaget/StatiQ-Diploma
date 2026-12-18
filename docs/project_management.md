@@ -92,6 +92,26 @@ mindmap
       STATIQ-11: Record academic supervisor feedback and revision plan
 ```
 
+### 3.3. PA1 Task Board Status (`STATIQ-1` .. `STATIQ-11`)
+
+All Pre-Defense 1 (`PA1`) deliverables are tracked on the [StatIQ YouTrack Kanban Board](https://aldiyar.youtrack.cloud/projects/STATIQ) and linked to dedicated feature branches and Pull Requests:
+
+| Issue ID | Task Title | Status | Deliverable / Artifact | YouTrack Link |
+|---|---|---|---|---|
+| **STATIQ-1** | Define project proposal and engineering scope (Project Proposal) | Done | `docs/proposal.md` | [STATIQ-1](https://aldiyar.youtrack.cloud/issue/STATIQ-1) |
+| **STATIQ-2** | Conduct user interviews and gather empirical evidence (Evidence of the Relevance) | Done | `docs/interviews.md` | [STATIQ-2](https://aldiyar.youtrack.cloud/issue/STATIQ-2) |
+| **STATIQ-3** | Perform critical literature review and research synthesis (Literature Review) | Done | `docs/literature_review.md` | [STATIQ-3](https://aldiyar.youtrack.cloud/issue/STATIQ-3) |
+| **STATIQ-4** | Perform comparative benchmark of existing systems (Existing System Comparison) | Done | `docs/system_comparison.md` | [STATIQ-4](https://aldiyar.youtrack.cloud/issue/STATIQ-4) |
+| **STATIQ-5** | Conduct architectural trade-off analysis and technology comparison | Done | `docs/tech_comparison.md` | [STATIQ-5](https://aldiyar.youtrack.cloud/issue/STATIQ-5) |
+| **STATIQ-6** | Formalize functional and non-functional requirements specification | Done | `docs/requirements.md` | [STATIQ-6](https://aldiyar.youtrack.cloud/issue/STATIQ-6) |
+| **STATIQ-7** | Design system architecture models and structural diagrams | Done | `docs/architecture.md`, `diagrams/*` | [STATIQ-7](https://aldiyar.youtrack.cloud/issue/STATIQ-7) |
+| **STATIQ-8** | Prepare UI mockups and validate interactive user scenarios | Done | `docs/prototype_ux.md` | [STATIQ-8](https://aldiyar.youtrack.cloud/issue/STATIQ-8) |
+| **STATIQ-9** | Define verification, testing, and empirical evaluation methodology | Done | `docs/verification_plan.md` | [STATIQ-9](https://aldiyar.youtrack.cloud/issue/STATIQ-9) |
+| **STATIQ-10** | Establish project milestones, dependency mapping, and risk register | Done | `docs/project_management.md` | [STATIQ-10](https://aldiyar.youtrack.cloud/issue/STATIQ-10) |
+| **STATIQ-11** | Record academic supervisor feedback and document revision plan | Done | `docs/supervisor_feedback.md` | [STATIQ-11](https://aldiyar.youtrack.cloud/issue/STATIQ-11) |
+
+![YouTrack Board](assets/youtrack_board.png)
+
 ---
 
 ## 4. Resource Allocation & Responsibility Matrix (RACI)
@@ -204,6 +224,24 @@ flowchart TD
     class M1 milestoneNode;
     class M2,M3 phaseNode;
 ```
+
+### 5.3. 10-Week Schedule & Effort Breakdown (150 Hours)
+
+Synchronized with `docs/proposal.md` (Section 11), the 10-week individual capstone workload totals **150 hours** (~15 hours/week) across five engineering tracks:
+
+| Week | Track Focus | Planned Engineering Deliverables & Milestones | Effort (Hours) |
+|---|---|---|---|
+| **Week 1** | Discovery & Docs | Stakeholder interviews (4 practitioners), problem statement, proposal charter, YouTrack board setup (`STATIQ-1`, `STATIQ-2`) | 15 |
+| **Week 2** | Discovery & Docs | IEEE literature review (15 sources), existing system benchmark, tech trade-off analysis, formal SRS & C4 diagrams (`STATIQ-3`..`STATIQ-7`) | 15 |
+| **Week 3** | Discovery & Docs | UX wireframes & API contracts, verification plan, risk register, supervisor review, PA1 compliance alignment (`STATIQ-8`..`STATIQ-11`) | 15 |
+| **Week 4** | Ingestion & DB | Java 21 / Spring Boot 3.2.5 core scaffold, Docker Compose (`PostgreSQL 16 + pgvector`), Flyway migrations, HNSW + GIN indexes (`STATIQ-12`) | 15 |
+| **Week 5** | Ingestion & DB | Two-pass streaming `SwaggerSplitter` (cycle guard depth $\le 10$), `DocumentIndexer` (`ApplicationRunner` on `./documents`), `FixedThreadPool` ONNX isolation (`STATIQ-13`) | 15 |
+| **Week 6** | Hybrid Search & Router | `LocalIntentRouter` (domain anchor cosine similarity + collision-safe keyword guards) and `RetrievalService` parallel `tsvector` + HNSW RRF (`k=60`) (`STATIQ-14`) | 15 |
+| **Week 7** | Hybrid Search & Router | `PromptBuilder` (`User`/`Analyst` modes, `[INSUFFICIENT_CONTEXT]`), `LLMClientOrchestrator` (Gemini + fallback), `MermaidPostProcessor`, `POST /api/chat` (`STATIQ-14`) | 15 |
+| **Week 8** | Dual-Role Frontend | React + Vite + TypeScript client (`User`/`Analyst` toggle, skeleton loader, source badges, Mermaid SVG rendering + fallback), UI & integration tests (`STATIQ-15`) | 15 |
+| **Week 9** | Evaluation & Defense | 250-query IR & generation benchmark vs. Naive Dense RAG baseline, 50-prompt OOD refusal test, Gatling/JFR latency & pinning profiling (`STATIQ-16`..`STATIQ-18`) | 15 |
+| **Week 10** | Evaluation & Defense | Clean-environment Docker Compose reproducibility audit, supervisor review log, final thesis & defense deck assembly (`STATIQ-19`, `STATIQ-20`) | 15 |
+| **Total** | **All Tracks** | **Complete MVP + Empirical Validation + Defense Package** | **150** |
 
 ---
 

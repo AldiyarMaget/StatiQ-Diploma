@@ -21,7 +21,7 @@ flowchart TB
     subgraph Users ["Target Users & System Actors"]
         Analyst["Integration & System Analyst<br/>(Technical Persona)"]
         User["Business & Support Operator<br/>(Operational Persona)"]
-        Admin["Platform Administrator / CI Runner<br/>(Ingestion Pipeline Trigger)"]
+        Startup["Startup Runner (ApplicationRunner)<br/>(Scans ./documents on Boot)"]
     end
 
     subgraph ExternalSources ["Enterprise Knowledge Sources"]
@@ -43,9 +43,9 @@ flowchart TB
     end
 
     %% User Interactions
-    Analyst -->|"Queries schemas, parameters, endpoints<br/>(Analyst Mode / REST)"| StatIQ
-    User -->|"Queries procedural workflows, rules<br/>(User Mode / REST)"| StatIQ
-    Admin -->|"Triggers specification & document ingestion<br/>(REST Ingest Endpoint / CI)"| StatIQ
+    Analyst -->|"Queries schemas, parameters, endpoints<br/>(Analyst Mode / Sync JSON)"| StatIQ
+    User -->|"Queries procedural workflows, rules<br/>(User Mode / Sync JSON)"| StatIQ
+    Startup -->|"Scans ./documents at startup<br/>(POST /api/ingest = Target Ext.)"| StatIQ
 
     %% Ingestion Data Flow
     OpenAPISpecs -->|"Stream ingestion & AST parsing (FR-01)"| StatIQ
@@ -57,8 +57,8 @@ flowchart TB
     %% Generative Orchestration
     StatIQ -->|"Primary inference prompt (TLS 1.3)"| Gemini
     StatIQ -.->|"Automated fallback on 429/503/timeout"| Claude
-    Gemini -.->|"Streamed markdown response"| StatIQ
-    Claude -.->|"Fallback streamed markdown response"| StatIQ
+    Gemini -.->|"Generated markdown response"| StatIQ
+    Claude -.->|"Fallback markdown response"| StatIQ
 ```
 
 ---
@@ -72,7 +72,7 @@ flowchart LR
     %% Actors
     AnalystActor(("Technical Integration<br/>Analyst"))
     UserActor(("General Operational<br/>User"))
-    SystemAdminActor(("Platform Administrator /<br/>CI Ingestion Runner"))
+    SystemAdminActor(("Startup ApplicationRunner<br/>(./documents Corpus)"))
 
     %% Use Cases
     subgraph UseCases ["StatIQ Platform Use Cases"]
@@ -116,9 +116,9 @@ flowchart TB
     end
 
     subgraph BackendTier ["Backend Core Engine (Java 21 / Spring Boot 3.2.5)"]
-        subgraph WebLayer ["REST Controllers & Security"]
-            ChatCtrl["ChatController<br/>(SSE Streaming / Mode Validation)"]
-            IngestCtrl["IngestionController<br/>(Uploads & Triggers)"]
+        subgraph WebLayer ["REST Controllers & Startup Ingestion"]
+            ChatCtrl["ChatController<br/>(POST /api/chat Sync JSON / Mode Validation)"]
+            StartupRunner["Startup Ingestion (ApplicationRunner)<br/>(Scans ./documents; POST /api/ingest = Target Ext.)"]
         end
 
         subgraph IngestionPipeline ["Ingestion & Parsing Subsystem"]
@@ -153,11 +153,10 @@ flowchart TB
     end
 
     %% Connections
-    UI <-->|"HTTP / SSE Streaming"| ChatCtrl
-    UI -->|"Multipart Contract Upload"| IngestCtrl
+    UI <-->|"HTTP POST /api/chat (Sync JSON)"| ChatCtrl
 
-    IngestCtrl --> SwaggerSplitter
-    IngestCtrl --> DocIndexer
+    StartupRunner -->|"./documents OpenAPI specs"| SwaggerSplitter
+    StartupRunner -->|"./documents Markdown files"| DocIndexer
 
     SwaggerSplitter -->|"Dispatches chunks for embedding"| FixedPool
     DocIndexer -->|"Dispatches bounded chunks"| FixedPool
@@ -192,7 +191,7 @@ In accordance with the pre-defense evaluation rubric (*"Whether requirements, co
 | **FR-05 (Grounded Response)** | `PromptBuilder` | Negative constraints prompt template, source tags | **UC-06 (Verify Source Citation)** | Verifies deterministic refusal marker `[INSUFFICIENT_CONTEXT]` on out-of-domain queries. |
 | **FR-06 (Dual-Role Presentation)** | `ChatController`, `PromptBuilder` | Role parameter (`user` vs `analyst`), persona templates | **UC-03 (Analyst Query), UC-04 (User Query)** | Verifies strict suppression of raw JSON in User mode and presence of schemas in Analyst mode. |
 | **FR-07 (Workflow Diagrams)** | `MermaidPostProcessor` | Extracted Mermaid syntax blocks (`graph TD`, `sequenceDiagram`) | **UC-05 (Inspect Visual Workflow)** | Verifies client-side SVG rendering of process graphs without syntax compiler crashes. |
-| **FR-08 (LLM Fallback)** | `LLMClientOrchestrator` | Exponential backoff retry loop, SSE heartbeat comments | **UC-03, UC-04 (Failover Stream)** | Verifies failover to Claude upon simulated primary HTTP 429 without dropping the SSE connection. |
+| **FR-08 (LLM Fallback)** | `LLMClientOrchestrator` | Exponential backoff retry loop, synchronous failover | **UC-03, UC-04 (Failover Response)** | Verifies failover upon simulated primary HTTP 429 returning complete synchronous JSON (SSE streaming = Target Extension). |
 | **NFR-02 (ACID Co-location)** | PostgreSQL 16 + `pgvector` | Unified relational schema: metadata + vector columns | **UC-01, UC-02 (Atomic Persistence)** | Verifies $0\%$ data drift or orphan vectors after simulated database crash restarts. |
 | **NFR-04 (Loom Carrier Isolation)**| `FixedThreadPool` | Dedicated OS platform thread queue for ONNX JNI calls | **UC-03, UC-04 (Vectorization Load)** | Confirms zero `jdk.VirtualThreadPinned` events via continuous JFR telemetry profiling. |
 
@@ -211,18 +210,18 @@ flowchart LR
     S4 --> S5["5. PromptBuilder<br/>(Context Injection & Citations)"]
     S5 --> S6["6. LLMClientOrchestrator<br/>(Gemini Flash / Claude Fallback)"]
     S6 --> S7["7. MermaidPostProcessor<br/>(AST Syntax Verification)"]
-    S7 --> S8["8. ChatController<br/>(SSE Chunk Delivery)"]
-    S8 --> Vout(["Client Stream (Vout)"])
+    S7 --> S8["8. ChatController<br/>(Synchronous JSON Delivery)"]
+    S8 --> Vout(["Client JSON Response (Vout)"])
 ```
 
-1. **Ingestion & Validation:** `ChatController` receives payload `{ question, mode: "user" | "analyst", history }` over HTTP, validating input tokens.
+1. **Ingestion & Validation:** `ChatController` receives payload `{ question, mode: "user" | "analyst", messages/history }` over HTTP, validating input tokens. *(Corpus ingestion runs automatically at startup via `ApplicationRunner` scanning `./documents`; `POST /api/ingest` multipart upload is a Target Extension).*
 2. **Intent Classification:** `LocalIntentRouter` evaluates query embeddings against pre-computed domain anchors in JVM memory, applying keyword guards to resolve target silos (`API_REQUEST`, `ROLES_AND_ACCESS`, `PROCESS_GUIDELINE`, or `METHODOLOGY_REGULATION`).
 3. **Parallel Hybrid Query Dispatch:** `RetrievalService` executes parallel queries against PostgreSQL 16:
    * Lexical search via native inverted GIN index (`tsvector`).
    * Dense vector nearest-neighbor search via HNSW index (`pgvector`, cosine distance).
 4. **Reciprocal Rank Fusion (RRF):** Candidate lists are aggregated using $RRF(d) = \sum \frac{1}{60 + r(d)}$. Swagger penalization heuristics suppress technical JSON schemas if the active intent is purely methodological.
-5. **Prompt Assembly:** `PromptBuilder` formats retrieved passages, injecting role-dependent system instructions and deterministic source markers (`Source: [filename]`).
-6. **Generative Inference & Fallback:** `LLMClientOrchestrator` streams prompt tokens to Google Gemini Flash. If rate limits (429/503) or timeouts occur, the retry loop activates Anthropic Claude fallback while transmitting SSE heartbeats.
+5. **Prompt Assembly:** `PromptBuilder` formats retrieved passages, injecting role-dependent system instructions, deterministic source markers (`Source: [filename]`), and the `[INSUFFICIENT_CONTEXT]` refusal rule.
+6. **Generative Inference & Fallback:** `LLMClientOrchestrator` sends prompt payloads to Google Gemini Flash. If rate limits (429/503) or timeouts occur, the retry loop activates the fallback LLM provider and returns the completed response synchronously (`POST /api/chat`). *(SSE token streaming is a Target Extension).*
 7. **Post-Processing & Validation:** `MermaidPostProcessor` verifies graph syntax and strips formatting artifacts.
-8. **Client Rendering:** The frontend application parses stream chunks in real-time, rendering syntax-highlighted code blocks, source citation chips, and interactive Mermaid SVG diagrams.
+8. **Client Rendering:** The frontend application receives the synchronous JSON payload, rendering syntax-highlighted code blocks, source citation chips, and client-side interactive Mermaid SVG diagrams (with graceful fallback).
 
