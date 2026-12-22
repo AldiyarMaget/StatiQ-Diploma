@@ -23,7 +23,7 @@ The solution incorporates hybrid sparse-dense retrieval (Reciprocal Rank Fusion)
 * **Lead Software Engineer:** Aldiyar Khassenov (Architecture, Backend Pipeline, Vector Storage, Web Client) — *Individual Project*
 * **Academic Supervisor:** Islam Omirzak (Senior Lecturer / PhD Candidate, M.Sc.Ed in Computer Science)
 * **Institution:** Astana IT University (AITU), School of Software Engineering
-* **Current Stage / Status:** Pre-defense 1 preparation (Analysis, architectural design, requirements specification, and traceability baseline)
+* **Current Stage / Status:** **PA2 — Project Plan, Requirements, Design Review & Proof of Concept** (Week 4; PA2 deadline: 27 December 2026, 23:59). Backend core operates as a verified PoC vertical slice; `client/` is currently an **early clickable UI prototype** (full UI completion scheduled for Weeks 7–8).
 
 ---
 
@@ -84,8 +84,8 @@ Standard enterprise search tools and generic LLM interfaces fail due to:
 * **Backend:** Java 21, Spring Boot 3.2.5, LangChain4j
 * **Database & Vector Search:** PostgreSQL 16, pgvector (HNSW Indexing)
 * **In-Process Embeddings:** ONNX Runtime (`langchain4j-embeddings-e5-small-v2-q`, 384 dimensions)
-* **LLM Integration:** Google GenAI SDK (Gemini Flash), Anthropic Messages API fallback
-* **Frontend:** React, Vite, TypeScript
+* **LLM Integration:** Google GenAI SDK (`gemini-3.5-flash-lite`, primary; `thinking_level=MINIMAL` + frozen `system_instruction`), Anthropic Messages API fallback (`claude-3-5-sonnet-latest`, `temperature=0.0`)
+* **Frontend:** React, Vite, TypeScript *(early clickable UI prototype at Week 4; full MVP UI Weeks 7–8)*
 * **DevOps & Tooling:** Docker Compose, Apache Maven, Git
 
 ---
@@ -107,20 +107,26 @@ Standard enterprise search tools and generic LLM interfaces fail due to:
   * [Literature Review: RAG, Semantic Routing & API Ingestion](docs/literature_review.md)
 * **Architectural & Comparative Analysis:**
   * [Architectural Description and Structural Models](docs/architecture.md)
+  * [Standards Applicability Check (ISO/IEC/IEEE 29148 & 42010)](docs/standards_check.md)
+  * Architecture Decision Records ([`docs/adr/`](docs/adr/)): [ADR-01](docs/adr/ADR-01-unified-postgresql-pgvector.md) | [ADR-02](docs/adr/ADR-02-inprocess-onnx-threadpool-isolation.md) | [ADR-03](docs/adr/ADR-03-hybrid-rrf-local-intent-router.md) | [ADR-04](docs/adr/ADR-04-sync-json-mvp-and-llm-failover.md)
   * [Existing System Comparison & Gap Analysis](docs/system_comparison.md)
   * [Architectural Trade-Off Analysis & Technology Comparison](docs/tech_comparison.md)
-* **Specifications & Verification:**
-  * [Software Requirements Specification (SRS) & Verification Protocol](docs/requirements.md)
-  * [Verification and Evaluation Plan](docs/verification_plan.md)
+* **Specifications, PoC & Verification:**
+  * [Software Requirements Specification (SRS), Backlog & RTM](docs/requirements.md)
+  * [Proof of Concept (PoC) Report & Reproducible Runbook](docs/poc_report.md)
+  * [Verification and Evaluation Plan (Locked Pre-Experiment Protocol)](docs/verification_plan.md)
   * [UX Design, Interactive Scenarios & Prototype Walkthrough](docs/prototype_ux.md)
 * **Academic Integrity & AI Compliance:**
-  * [AI Usage Log (PA1)](docs/ai-log.md)
+  * [AI Usage Log & Key Prompts (PA1 & PA2)](docs/ai-log.md)
 
 ### Architectural Diagrams (`/diagrams`)
-* **System Context (C4 Level 1):** [PNG](diagrams/system_context.png) | [Source (Mermaid)](diagrams/sources/system_context.mmd)
-* **Component Architecture (C4 Level 2):** [PNG](diagrams/component_diagram.png) | [Source (Mermaid)](diagrams/sources/component_diagram.mmd)
-* **Execution Flow:** [PNG](diagrams/execution_flow.png) | [Source (Mermaid)](diagrams/sources/execution_flow.mmd)
+* **System Context (Level 1):** [PNG](diagrams/system_context.png) | [Source (Mermaid)](diagrams/sources/system_context.mmd)
 * **Use Case Model:** [PNG](diagrams/use_case.png) | [Source (Mermaid)](diagrams/sources/use_case.mmd)
+* **Component Architecture (Draft / PoC):** [PNG](diagrams/component_diagram.png) | [Source (Mermaid)](diagrams/sources/component_diagram.mmd)
+* **ER / Database Schema:** [PNG](diagrams/er_schema.png) | [Source (Mermaid)](diagrams/sources/er_schema.mmd)
+* **Execution Flow (`Vin → Vout`):** [PNG](diagrams/execution_flow.png) | [Source (Mermaid)](diagrams/sources/execution_flow.mmd)
+* **Sequence Diagram (`POST /api/chat`):** [PNG](diagrams/sequence_chat.png) | [Source (Mermaid)](diagrams/sources/sequence_chat.mmd)
+* **Deployment Diagram:** [PNG](diagrams/deployment_diagram.png) | [Source (Mermaid)](diagrams/sources/deployment_diagram.mmd)
 
 ---
 

@@ -2,7 +2,7 @@ flowchart TB
     subgraph Users ["Target Users & System Actors"]
         Analyst["Integration & System Analyst<br/>(Technical Persona)"]
         User["Business & Support Operator<br/>(Operational Persona)"]
-        Admin["Platform Administrator / CI Runner<br/>(Ingestion Pipeline Trigger)"]
+        Startup["Startup Runner (ApplicationRunner)<br/>(Scans ./documents on Boot)"]
     end
 
     subgraph ExternalSources ["Enterprise Knowledge Sources"]
@@ -15,28 +15,24 @@ flowchart TB
     end
 
     subgraph LLMProviders ["External Hosted LLM Providers"]
-        Gemini["Google Gemini Flash<br/>(Primary LLM via GenAI SDK)"]
-        Claude["Anthropic Claude 3.5 Sonnet<br/>(Fallback LLM via Messages API)"]
+        Gemini["Google Gemini 3.5 Flash-Lite<br/>(Primary LLM | thinking_level=MINIMAL)"]
+        Claude["Anthropic Claude 3.5 Sonnet<br/>(Fallback LLM | temperature=0.0)"]
     end
 
     subgraph Storage ["Unified Persistent Storage"]
         Postgres[("PostgreSQL 16 + pgvector<br/>Relational Metadata | tsvector | HNSW 384D")]
     end
 
-    %% User Interactions
-    Analyst -->|"Queries schemas, parameters, endpoints<br/>(Analyst Mode / REST)"| StatIQ
-    User -->|"Queries procedural workflows, rules<br/>(User Mode / REST)"| StatIQ
-    Admin -->|"Triggers specification & document ingestion<br/>(REST Ingest Endpoint / CI)"| StatIQ
+    Analyst -->|"Queries schemas, parameters, endpoints<br/>(Analyst Mode | POST /api/chat Sync JSON)"| StatIQ
+    User -->|"Queries procedural workflows, rules<br/>(User Mode | POST /api/chat Sync JSON)"| StatIQ
+    Startup -->|"Auto-scans ./documents on boot<br/>(POST /api/ingest = Target Extension)"| StatIQ
 
-    %% Ingestion Data Flow
-    OpenAPISpecs -->|"Stream ingestion & AST parsing (FR-01)"| StatIQ
+    OpenAPISpecs -->|"Two-pass AST parsing (FR-01)"| StatIQ
     Regulations -->|"Two-tier Markdown ingestion (FR-02)"| StatIQ
 
-    %% Internal Data Store
-    StatIQ <-->|"ACID transactions: Metadata, tsvector, HNSW embeddings"| Postgres
+    StatIQ <-->|"ACID transactions: Metadata, tsvector, HNSW"| Postgres
 
-    %% Generative Orchestration
-    StatIQ -->|"Primary inference prompt (TLS 1.3)"| Gemini
-    StatIQ -.->|"Automated fallback on 429/503/timeout"| Claude
-    Gemini -.->|"Streamed markdown response"| StatIQ
-    Claude -.->|"Fallback streamed markdown response"| StatIQ
+    StatIQ -->|"Primary prompt (TLS 1.3)"| Gemini
+    StatIQ -.->|"Retry + fallback on 429/503/timeout"| Claude
+    Gemini -.->|"Complete Markdown response"| StatIQ
+    Claude -.->|"Fallback Markdown response"| StatIQ

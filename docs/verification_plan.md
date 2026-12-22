@@ -44,22 +44,25 @@ Focuses on in-memory, deterministic verification of core transformation componen
 
 ### 2.2. Tier 2: Subsystem Integration Tests
 Focuses on data persistence, vector indexing, and pipeline orchestration:
-* **`RetrievalServiceIT`:**
-  * Validates dense vector similarity lookup against PostgreSQL 16 `pgvector` with HNSW indexing using the in-process E5-Small-v2 embedding model.
-  * Asserts multi-stage heuristic re-ranking: verification of domain keyword density bonuses and Swagger Penalization (suppressing technical API payloads when queries target general methodology regulations).
-  * Validates heuristic context injection for critical reference documents (`ROLES.md`, `USER_GUIDE.md`).
-* **`DocumentIndexerIT`:**
-  * Tests automated scanning and parsing of repository directories (`./documents`) upon service startup (`ApplicationRunner`).
-  * Asserts recursive document chunking parameters (verifying chunk size boundaries and metadata attribute tagging).
+* **`RetrievalServiceIntegrationTest` (`@Testcontainers`, `pgvector/pgvector:pg16`):**
+  * Validates parallel hybrid retrieval (`tsvector` GIN + `pgvector` HNSW) fused via exact Reciprocal Rank Fusion (`k=60`) using the in-process `e5-small-v2-q` embedding model.
+  * Asserts Swagger Penalty (`0.45`) for process queries, Swagger Boost (`1.25`) for API queries, and top-3 recall of exact alphanumeric tokens (`104`, `Draft 010`).
+  * Verifies single-pass query embedding reuse across `LocalIntentRouter` and `RetrievalService` (zero double-embedding).
+* **`IngestionIntegrationTest` (`@Testcontainers`, `pgvector/pgvector:pg16`):**
+  * Tests automated idempotent startup scanning and indexing of `./documents` via `IngestionStartupRunner` (`ApplicationRunner`) and verifies `/api/status` reflects ingested counts.
+* **`SystemIntegrationTest` (`@Testcontainers`, `pgvector/pgvector:pg16`):**
+  * Verifies Flyway schema migration (`V1__init_statiq_schema.sql`), `pgvector` extension, HNSW & GIN indexes, `/api/health`, `/api/status`, and platform-thread delegation of the injected `EmbeddingModel` bean.
 
 ### 2.3. Tier 3: End-to-End REST Contract & Scenario Tests
-Validates the complete HTTP request and response cycle via Spring Boot `MockMvc`:
-* **`ChatControllerScenarioTest`:**
+Validates the complete HTTP request and response cycle via Spring Boot `MockMvc` (plus early UI prototype Vitest checks):
+* **`ChatControllerIntegrationTest` (`@Testcontainers`, `pgvector/pgvector:pg16`):**
   * Validates role-adaptive output generation:
-    * In `User` mode: verifies step-by-step guidance and suppression of raw JSON schema code blocks.
-    * In `Analyst` mode: verifies inclusion of endpoint signatures, parameter lists, and structured schema specifications.
-  * Verifies provenance and citation attribution: confirms factual responses append verified source markers (`📎 Source: [file]` / `📎 Источник: [файл]`).
-  * Validates out-of-domain query handling across 50 negative prompts: verifies the system outputs the deterministic `[INSUFFICIENT_CONTEXT]` refusal marker (`>= 95%`).
+    * In `User` mode: verifies stripping of raw JSON objects outside Mermaid blocks while preserving Mermaid and source citations.
+    * In `Analyst` mode: verifies preservation of endpoint signatures and JSON schemas.
+  * Verifies `[INSUFFICIENT_CONTEXT]` normalization with empty `sources`, `messages`/`history` synonym support capped to 10 turns, exponential backoff retry, Anthropic fallback on `429`/`503`/timeout, and `503` when both providers fail.
+* **Early UI Prototype Tests (`client/src/__tests__/`):**
+  * `App.test.tsx`: validates `user`/`analyst` role toggle payload and friendly refusal card (excluding refusal turns from history).
+  * `MermaidDiagram.test.tsx`: validates Mermaid SVG rendering and graceful source-code fallback on invalid syntax.
 
 ### 2.4. Tier 4: Empirical Benchmark Execution
 Automated benchmark harness evaluating retrieval quality, ranking accuracy, and execution latency across standardized query suites.
@@ -119,13 +122,14 @@ To guarantee experimental reproducibility, all empirical measurements are conduc
 * **Operating System & Runtime:** Linux Ubuntu 22.04 LTS, OpenJDK 21 (Temurin), Docker Engine 26+.
 * **Database Engine:** PostgreSQL 16.3 with `pgvector` 0.7.0 extension running in an isolated Docker container with calibrated shared memory buffers (`shared_buffers = 1GB`, `work_mem = 64MB`).
 
-### 4.2. Ingested Evaluation Corpus
-The evaluation corpus mirrors enterprise data heterogeneity:
-1. **Machine-Readable API Contracts:** OpenAPI 3.0 / Swagger specifications comprising 85 distinct HTTP operations and associated parameter structures.
-2. **Semi-Structured Regulatory Documents:** Corporate regulatory manuals, procedural guidelines, and role matrices totaling over 140 pages of Markdown documentation.
+### 4.2. Evaluation Corpus Specification & Expansion Plan (Locked Pre-Experiment)
+* **Current Week 4 PoC Corpus (`./documents/`):** 4 synthetic files (~38 KB total): `reporting-gateway-api.yaml` (7 OpenAPI ops), `enterprise-api-spec.json` (4 OpenAPI ops), `core-regulations.md` (~8 KB), `ROLES.md` (~3 KB) — **11 OpenAPI operations** used solely to verify ingestion/retrieval correctness in PoC tests.
+* **Target Benchmark Corpus (Sprint 2, Week 5 — `STATIQ-13`):** Expanded strictly with **synthetic, de-branded corporate artifacts** (zero PII / confidential data) prior to running Sprint 4 experiments:
+  1. **Machine-Readable API Contracts:** OpenAPI 3.0 / Swagger specifications comprising **85 distinct HTTP operations** (including nested DTOs up to 10 levels and cyclic `$ref` schemas).
+  2. **Semi-Structured Regulatory Documents:** Corporate regulatory manuals, procedural guidelines, and role matrices totaling **>140 pages** of Markdown documentation.
 
 ### 4.3. Standardized Evaluation Query Suite ($N = 250$)
-The benchmark suite comprises 250 curated queries with human-annotated ground-truth targets:
+The benchmark suite comprises 250 curated queries (authored & frozen in **Sprint 3, Week 8 — `STATIQ-16`**) with human-annotated ground-truth targets:
 * **Exact Alphanumeric & Code Queries ($N = 50$):** Inquiries containing specific HTTP status codes (e.g., `404`, `503`, internal lifecycle status `104`), parameter IDs, or technical routing keys.
 * **API Schema & Contract Queries ($N = 75$):** Inquiries requesting payload structures, mandatory fields, or endpoint routes.
 * **Business & Regulatory Guidelines ($N = 75$):** Conceptual natural-language inquiries regarding multi-step operational rules and definitions.
@@ -159,13 +163,26 @@ The empirical benchmark is structured to validate four formal performance hypoth
 | **Context Pollution in Prompts** | Unfiltered global search injects irrelevant API code into regulatory prompts. | `LocalIntentRouter` isolates domain silos prior to database search. | $\ge 20\%$ increase in Mean Reciprocal Rank (MRR) due to noise elimination. |
 | **Role-Adaptive Formatting** | Employs a uniform verbose response format for all user categories. | `PromptBuilder` dynamically adapts output style (`User` vs. `Analyst`). | $100\%$ role-compliant response presentation across evaluation scenarios. |
 
+### 5.3. Pre-Experiment Research Evaluation Protocol (Locked Before Experiments Start)
+
+To satisfy research-oriented PA2 requirements (*"fix the data, baseline, metrics and the evaluation protocol before experiments start"*), the following parameters and statistical procedures are **frozen as of Week 4 (21 December 2026)** and may not be altered post-hoc to favor the proposed system:
+
+| Protocol Component | Locked Specification |
+|---|---|
+| **Dataset & Ground-Truth Annotation** | Synthetic 85-op OpenAPI + >140 pp Markdown corpus (`STATIQ-13`) and frozen **250-query suite** (`STATIQ-16`, JSONL manifest with SHA-256 hash committed prior to benchmarking). Each query stores: `query_id`, `category`, `intent_gold`, `relevant_sources[]` (`source_file` + `section_path`/`operationId`), `required_params[]` (for $A_p$), and `expected_refusal` boolean (50 OOD prompts). |
+| **Annotation Verification** | Ground-truth citations and parameters are derived directly from exact OpenAPI JSON/YAML schemas and Markdown headers (objective deterministic ground truth). |
+| **Baseline Lock** | Canonical **Naive Dense RAG** implemented with the exact same `e5-small-v2-q` embeddings, `pgvector` HNSW index, and LLM provider, differing strictly in chunking (`512` tokens, `50` overlap, flat text), retrieval (pure cosine $k$-NN, $K=5$, no `tsvector`), routing (none), and prompting (uniform template). |
+| **Statistical Significance Tests ($\alpha = 0.05$)** | * **Continuous / Ranked IR metrics (`MRR`, `Recall@3`, `Recall@5`):** **Paired bootstrap resampling** (`10,000` resamples with replacement) computing 95% confidence intervals and two-sided $p$-value for $\Delta = \text{StatIQ} - \text{Baseline}$.<br/>* **Paired Binary outcomes (`Parameter Accuracy`, `OOD Refusal`, `Role Compliance`):** **McNemar's exact test** on discordant pairs ($b, c$) comparing StatIQ vs. Baseline per identical query. |
+| **LLM & Runtime Reproducibility Lock** | * **Primary LLM:** `gemini-3.5-flash-lite` with **`thinking_level=MINIMAL`** and strict frozen `system_instruction` (deprecated `temperature`/`top_p`/`top_k` omitted).<br/>* **Fallback LLM:** `claude-3-5-sonnet-latest` with **`temperature = 0.0`**.<br/>* **Embeddings & Fusion:** Frozen `langchain4j-embeddings-e5-small-v2-q` (384D) artifact; fixed `RRF k = 60`; multipliers logged verbatim from `application.properties` (`0.45`, `1.25`, `1.15`). |
+| **Latency Measurement Lock** | Reference 4-vCPU / 8 GB RAM / NVMe profile; 50 warm-up requests excluded; 500 measured requests at $C=10$; report median, p95, p99 pre-generation latency and JFR `jdk.VirtualThreadPinned` event count. |
+
 ---
 
 ## 6. How the Achievement of the Project Aim Will Be Demonstrated
 
 The final validation milestone demonstrates the achievement of the diploma project aim through the following documented verification artifacts:
 
-1. **Automated Test Suite Execution:** Verified pass rate across JUnit unit and integration tests (`mvn clean test`), confirming functional correctness of `SwaggerSplitter`, `LocalIntentRouter`, and `RetrievalService`.
-2. **Empirical Evaluation Benchmark Report:** A consolidated analytical benchmark table reporting measured MRR, Recall@K, and parameter error rates across the 250-query suite for both StatIQ and the Naive Dense RAG baseline.
-3. **Reproducibility Manifest:** Provision of test suites, evaluation query datasets, and configuration manifests allowing independent replication of all benchmark figures on the Reference Benchmark Environment.
+1. **Automated Test Suite Execution:** Verified pass rate across JUnit unit and Testcontainers integration tests (`.\mvnw.cmd test` — 37 backend tests) and frontend tests (`npm test` — 4 Vitest tests), confirming correctness of `SwaggerSplitter`, `DocumentIndexer`, `LocalIntentRouter`, `RetrievalService`, `MermaidPostProcessor`, and `ChatController`.
+2. **Empirical Evaluation Benchmark Report:** A consolidated analytical benchmark table reporting measured MRR, Recall@K, Parameter Accuracy, OOD refusal, and statistical significance ($p$-values / 95% CI) across the frozen 250-query suite for both StatIQ and the Naive Dense RAG baseline.
+3. **Reproducibility Manifest:** Provision of test suites, SHA-256-locked evaluation query datasets, Docker Compose configuration, and `application-example.properties` allowing independent replication of all benchmark figures on the Reference Benchmark Environment.
 

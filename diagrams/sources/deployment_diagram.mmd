@@ -1,0 +1,39 @@
+flowchart TB
+    subgraph ClientNode ["User Workstation (Browser)"]
+        Browser["React / Vite / TypeScript<br/>Early Clickable UI Prototype (:5173)<br/>Full MVP UI & Dockerfile: Weeks 7-10"]
+    end
+
+    subgraph HostNode ["Application Host (Java 21 / Reference: 4 vCPU, 8 GB RAM)"]
+        subgraph SpringJVM ["Spring Boot 3.2.5 JVM Process (:8080)"]
+            VThreads["Virtual Thread Request Handlers<br/>(spring.threads.virtual.enabled=true)"]
+            Pool["Dedicated Platform FixedThreadPool<br/>(CPU Cores = JNI Isolation)"]
+            ONNX["In-Process ONNX Runtime<br/>(e5-small-v2-q, 384D)"]
+            Runner["IngestionStartupRunner<br/>(ApplicationRunner)"]
+            VThreads --> Pool
+            Pool --> ONNX
+            Runner --> Pool
+        end
+        Corpus[("Local Filesystem<br/>./documents/ (Synthetic Corpus)<br/>OpenAPI JSON/YAML & Markdown")]
+        EnvFile["Injected Environment Variables<br/>(GEMINI_API_KEY, ANTHROPIC_API_KEY, DB_*)"]
+        Runner -->|"Reads on startup"| Corpus
+        EnvFile -.->|"Config injection"| SpringJVM
+    end
+
+    subgraph DockerCompose ["Docker Compose Network (Current PoC: DB Only)"]
+        PGContainer["Container: statiq-postgres<br/>Image: pgvector/pgvector:pg16 (:5432)<br/>Flyway Schema + HNSW & GIN Indexes"]
+        PGVol[("Persistent Volume<br/>statiq_pgdata")]
+        PGContainer --- PGVol
+    end
+
+    subgraph ExternalCloud ["External Managed Cloud APIs (HTTPS / TLS 1.3)"]
+        GeminiAPI["Google GenAI API<br/>(gemini-3.5-flash-lite | Primary)"]
+        AnthropicAPI["Anthropic Messages API<br/>(claude-3-5-sonnet-latest | Fallback)"]
+    end
+
+    Browser <-->|"HTTP JSON<br/>POST /api/chat, GET /api/status"| VThreads
+    SpringJVM <-->|"JDBC TCP :5432 (ACID)"| PGContainer
+    SpringJVM -->|"TLS 1.3 outbound"| GeminiAPI
+    SpringJVM -.->|"TLS 1.3 failover (429/503/timeout)"| AnthropicAPI
+
+    Note["Roadmap Note (Week 10 / STATIQ-20):<br/>Add backend & frontend Dockerfiles<br/>for full multi-container docker compose up"]
+    DockerCompose -.- Note

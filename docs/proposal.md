@@ -126,7 +126,7 @@ The project is executed individually across a 10-week capstone cycle at a sustai
 | **Intent Routing Accuracy** | $\ge 90\%$ accuracy across $N=200$ balanced queries without external LLM calls | Automated `LocalIntentRouter` evaluation suite |
 | **Retrieval Precision & Recall** | $\text{Recall@3} \ge 90\%$, $\text{Recall@5} \ge 95\%$, $\text{MRR} \ge 0.85$ (vs. Naive Dense RAG) | 250-query ground-truth benchmark harness (`RetrievalService` vs. Dense baseline) |
 | **Parameter Fidelity & Citations** | Parameter Accuracy $\ge 95\%$ ($\le 5\%$ drift); Citation Completeness $= 100\%$ | Automated contract schema checker & citation regex audit across grounded queries |
-| **Out-of-Domain Refusal** | $\ge 95\%$ `[INSUFFICIENT_CONTEXT]` emission on 50 OOD prompts (`temp = 0.0`) | Automated OOD negative prompt regression suite |
+| **Out-of-Domain Refusal** | $\ge 95\%$ `[INSUFFICIENT_CONTEXT]` emission on 50 OOD prompts (`gemini-3.5-flash-lite`, `thinking_level=MINIMAL` + strict `system_instruction`; `temp = 0.0` on Anthropic fallback) | Automated OOD negative prompt regression suite |
 | **Dual-Role Compliance** | 0 raw JSON blocks in `User` mode; 100% schema blocks in `Analyst` mode | Cross-mode JSON AST parser check across 30 paired queries + Vitest UI tests |
 | **Pre-Generation Latency & Loom** | p95 $\le 95\text{ ms}$ ($C=10$, post-50 warm-up); 0 `jdk.VirtualThreadPinned` events | Gatling load benchmark + JFR / `-Djdk.tracePinnedThreads=full` profiling |
 | **Reproducibility** | Clean one-command startup (`docker compose up`) with seeded synthetic corpus | Clean-environment deployment audit (`STATIQ-20`) |

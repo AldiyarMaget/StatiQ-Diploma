@@ -12,7 +12,9 @@ To satisfy the pre-defense evaluation rubric (*"Whether it is clear how users or
 
 ## 2. Web Client Architecture & Layout Specification
 
-The web application (React, Vite, TypeScript) provides a responsive, single-page interface integrated with the core Spring Boot backend service.
+> **Week 4 Prototype Status:** The React/Vite/TypeScript application inside `client/` serves as an **early clickable UI prototype (mockup)** built to validate core interaction flows (`User Mode`, `Analyst Mode`, `OOD Refusal` card, Mermaid SVG fallback) before committing to full frontend engineering. It is **not** a completed MVP; full UI polish, comprehensive error states, responsive layout hardening, and end-to-end integration are scheduled for **Sprint 3 (Weeks 7–8, `STATIQ-15`)**.
+
+The web prototype provides a single-page interface connected to the core Spring Boot backend PoC.
 
 ### 2.1. Unified Interface Layout Wireframe
 
@@ -98,6 +100,10 @@ The web application (React, Vite, TypeScript) provides a responsive, single-page
 +----------------------------------------------------------------------------------------------------+
 ```
 
+![Clickable UI Prototype — User Mode scenario (draft mockup, Week 4)](assets/ui_proto_user.png)
+
+*Figure 1. Clickable UI Prototype — User Mode scenario (draft mockup, Week 4).*
+
 ---
 
 ## 3.2. Scenario 2: Technical Integration Analyst Querying API Contracts (`Analyst` Mode)
@@ -152,6 +158,54 @@ The web application (React, Vite, TypeScript) provides a responsive, single-page
 +----------------------------------------------------------------------------------------------------+
 ```
 
+![Clickable UI Prototype — Analyst Mode scenario (draft mockup, Week 4)](assets/ui_proto_analyst.png)
+
+*Figure 2. Clickable UI Prototype — Analyst Mode scenario (draft mockup, Week 4).*
+
+### 3.3. Scenario 3: Out-of-Domain Query & Deterministic Refusal (`[INSUFFICIENT_CONTEXT]`)
+
+* **Actor:** Operational User or Technical Analyst.
+* **User Goal:** Submit a question outside the ingested corporate corpus (e.g., *"What is today's weather in Astana?"*) and receive an honest, hallucination-free refusal without polluting subsequent conversation history.
+* **Execution Walkthrough:**
+  1. `LocalIntentRouter` and `RetrievalService` find zero chunks exceeding the minimum similarity threshold (`min-dense-similarity=0.65`), or the LLM emits `[INSUFFICIENT_CONTEXT]`.
+  2. `ChatController` normalizes the response to `answer: "[INSUFFICIENT_CONTEXT]"` with `sources: []`.
+  3. The UI prototype renders a **friendly refusal card** explaining that the repository lacks sufficient verified evidence (rather than exposing raw tokens) and **excludes refusal turns from follow-up `messages`/`history` payloads**.
+
+#### Client Presentation Mockup (OOD Refusal State):
+
+```
++----------------------------------------------------------------------------------------------------+
+| StatIQ Response [Mode: User] [Intent: METHODOLOGY_REGULATION]                                      |
++----------------------------------------------------------------------------------------------------+
+| ℹ Insufficient Verified Context                                                                    |
+| StatIQ could not find verified evidence for this question in the ingested knowledge base.          |
+| Please rephrase using terms from the regulatory manuals or OpenAPI contracts.                      |
+| (Raw marker "[INSUFFICIENT_CONTEXT]" handled internally; turn excluded from chat history.)         |
++----------------------------------------------------------------------------------------------------+
+```
+
+![Clickable UI Prototype — OOD Refusal ([INSUFFICIENT_CONTEXT]) scenario (draft mockup, Week 4)](assets/ui_proto_ood.png)
+
+*Figure 3. Clickable UI Prototype — OOD Refusal ([INSUFFICIENT_CONTEXT]) scenario (draft mockup, Week 4).*
+
+---
+
+### 3.4. Scenario 4: LLM Rate Limiting, Transparent Failover & Graceful Error State
+
+* **Actor:** Technical Analyst or Operational User.
+* **User Goal:** Continue working reliably even when the primary LLM API (`gemini-3.5-flash-lite`) hits HTTP `429 Too Many Requests`, `503 Service Unavailable`, or the `6000 ms` timeout.
+* **Execution Walkthrough:**
+  1. `LlmClientOrchestrator` performs exponential backoff retries (`max-attempts=3`, `initial-backoff-ms=250`, `multiplier=2.0`).
+  2. If the primary provider remains unavailable, the orchestrator transparently routes the prompt to the fallback provider (`Anthropic Claude 3.5 Sonnet`, `temperature=0.0`) and returns `200 OK` with a normal `ChatResponse` JSON payload.
+  3. Only if **both** providers fail does `ChatController` return HTTP `503 Service Unavailable` with `ChatErrorResponse`:
+     ```json
+     {
+       "error": "All configured LLM providers failed to generate a response",
+       "status": 503
+     }
+     ```
+  4. In Sprint 3 (Weeks 7–8), the full UI will surface a non-blocking retry banner with preserved user input.
+
 ---
 
 ## 4. Programmatic REST API Contract for External Systems
@@ -193,14 +247,37 @@ Processes natural language queries and returns role-adapted responses with groun
 * `mode` (string, mandatory): Active persona view. Values: `"user"` | `"analyst"`.
 * `messages` / `history` (array of objects, optional): Prior conversational turns for contextual disambiguation.
 
-#### Baseline Response Format (`200 OK` - Synchronous JSON):
+#### Baseline Response Format (`200 OK` — Synchronous JSON, aligned with `ChatResponse.java`):
 ```json
 {
-  "answer": "### Endpoint Signature\n`POST /api/v1/packages/submit`\n\n```json\n{\n  \"organizationId\": \"string (UUID, required)\",\n  \"packageType\": \"string (enum)\"\n}\n```\n\n📎 **Source:** [reporting-gateway-api.yaml]"
+  "answer": "### Endpoint Signature\n`POST /api/v1/packages/submit`\n\n```json\n{\n  \"organizationId\": \"string (UUID, required)\",\n  \"packageType\": \"string (enum)\"\n}\n```\n\n📎 **Source:** [reporting-gateway-api.yaml]",
+  "intent": "API_REQUEST",
+  "sources": [
+    "reporting-gateway-api.yaml"
+  ],
+  "latencyMs": 842
 }
 ```
 
-*Note on Streaming Architecture (Target Extension): The baseline MVP delivers complete answers synchronously to ensure atomic validation of Mermaid diagram syntax via `MermaidPostProcessor`. An incremental Server-Sent Events (SSE) streaming extension is planned as an architectural deliverable for subsequent pre-defense stages.*
+#### Out-of-Domain Refusal Response (`200 OK` — Deterministic Refusal):
+```json
+{
+  "answer": "[INSUFFICIENT_CONTEXT]",
+  "intent": "METHODOLOGY_REGULATION",
+  "sources": [],
+  "latencyMs": 41
+}
+```
+
+#### Error Response (`400 Bad Request` / `503 Service Unavailable`, aligned with `ChatErrorResponse.java`):
+```json
+{
+  "error": "Field 'question' must not be blank",
+  "status": 400
+}
+```
+
+*Note on Streaming Architecture (Target Extension): The baseline MVP delivers complete answers synchronously to ensure atomic validation of Mermaid diagram syntax via `MermaidPostProcessor`, User-mode JSON stripping, and `[INSUFFICIENT_CONTEXT]` normalization. An incremental Server-Sent Events (SSE) token streaming extension is explicitly Out-of-Scope / Target Extension beyond the MVP.*
 
 ---
 
@@ -220,17 +297,28 @@ To guarantee predictable memory utilization and avoid runtime heap exhaustion du
 
 Clients and container orchestration tools (Docker Compose) monitor system readiness via built-in endpoints:
 
-* **Health Endpoint:** `GET /api/health`
-  * **Response (`200 OK`):** `{"status": "UP"}`
-* **Ingestion Status Endpoint:** `GET /api/status`
+* **Health Endpoint:** `GET /api/health` (aligned with `HealthResponse.java`)
+  * **Response (`200 OK`):**
+    ```json
+    {
+      "status": "UP",
+      "service": "statiq-core"
+    }
+    ```
+* **Ingestion Status Endpoint:** `GET /api/status` (aligned with `SystemStatusResponse.java`)
   * **Response (`200 OK`):**
     ```json
     {
       "status": "ready",
-      "documentsLoaded": 12,
-      "segmentsIndexed": 148
+      "database": "UP",
+      "pgvectorEnabled": true,
+      "embeddingModel": "e5-small-v2-q",
+      "embeddingDimension": 384,
+      "documentsLoaded": 4,
+      "segmentsIndexed": 24
     }
     ```
+  * *(PoC note: `documentsLoaded=4` reflects the current synthetic PoC corpus in `./documents`; when the corpus expands in Sprint 2, this reflects all ingested contracts and manuals. Returns `503 Service Unavailable` with `"status": "degraded"` if PostgreSQL or `pgvector` is unavailable.)*
 
 ---
 

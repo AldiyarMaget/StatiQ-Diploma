@@ -1,0 +1,51 @@
+sequenceDiagram
+    autonumber
+    actor User as User / Analyst
+    participant UI as React UI Prototype
+    participant Chat as ChatController
+    participant Router as LocalIntentRouter
+    participant ONNX as OnnxEmbeddingService<br/>(FixedThreadPool)
+    participant Ret as RetrievalService
+    participant PG as PostgreSQL 16<br/>(pgvector + tsvector)
+    participant Prompt as PromptBuilder
+    participant LLM as LlmClientOrchestrator
+    participant Gem as Gemini 3.5 Flash-Lite<br/>(Primary, TLS 1.3)
+    participant Ant as Anthropic Claude<br/>(Fallback, TLS 1.3)
+    participant Post as MermaidPostProcessor
+
+    User->>UI: Enter question & select mode (user/analyst)
+    UI->>Chat: POST /api/chat {question, mode, messages/history}
+    Chat->>Router: route(question)
+    Router->>ONNX: embedQuery(question) [platform thread]
+    ONNX-->>Router: float[384] queryVector
+    Router-->>Chat: RoutingResult(intent, queryVector, confidence)
+    Chat->>Ret: retrieve(question, routing) [reuses queryVector]
+    par Parallel Hybrid Lookup
+        Ret->>PG: Lexical GIN search (tsvector)
+        Ret->>PG: Dense HNSW search (vector(384))
+    end
+    PG-->>Ret: Candidate ranks
+    Ret-->>Chat: RetrievalResult (RRF k=60 + domain multipliers)
+
+    alt No relevant chunks retrieved
+        Chat-->>UI: 200 OK ChatResponse("[INSUFFICIENT_CONTEXT]", intent, [], latencyMs)
+    else Grounded context found
+        Chat->>Prompt: buildSystemPrompt(mode) & buildUserPrompt(q, chunks, mode)
+        Prompt-->>Chat: Prompt pair
+        Chat->>LLM: generate(systemPrompt, userPrompt, history)
+        LLM->>Gem: Generate (thinking_level=MINIMAL, system_instruction)
+        alt Primary succeeds
+            Gem-->>LLM: Raw Markdown answer
+        else HTTP 429 / 503 / timeout (6000 ms)
+            LLM->>LLM: Exponential backoff retry
+            LLM->>Ant: Fallback request (temperature=0.0)
+            Ant-->>LLM: Fallback Markdown answer
+        end
+        LLM-->>Chat: rawAnswer
+        Chat->>Post: sanitize(rawAnswer)
+        Post-->>Chat: Validated Mermaid + Markdown
+        Chat->>Prompt: enforcePersonaAndCitations(text, mode, sources)
+        Prompt-->>Chat: Final answer (+ citations or refusal)
+        Chat-->>UI: 200 OK ChatResponse(answer, intent, sources, latencyMs)
+    end
+    UI-->>User: Render answer, Mermaid SVG & source chips

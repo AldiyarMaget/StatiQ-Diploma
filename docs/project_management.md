@@ -92,23 +92,35 @@ mindmap
       STATIQ-11: Record academic supervisor feedback and revision plan
 ```
 
-### 3.3. PA1 Task Board Status (`STATIQ-1` .. `STATIQ-11`)
+### 3.3. Full Project Task Board Status (`STATIQ-1` .. `STATIQ-20`, Week 4 Baseline)
 
-All Pre-Defense 1 (`PA1`) deliverables are tracked on the [StatIQ YouTrack Kanban Board](https://aldiyar.youtrack.cloud/projects/STATIQ) and linked to dedicated feature branches and Pull Requests:
+All project deliverables are tracked on the [StatIQ YouTrack Kanban Board](https://aldiyar.youtrack.cloud/projects/STATIQ) and mapped to dedicated feature branches and Pull Requests. Statuses below reflect the **Week 4 (PA2)** checkpoint honestly: backend PoC modules are verified as initial vertical slices, `client/` is an **early clickable UI prototype**, and remaining hardening, corpus expansion, benchmarking, and packaging are planned across Weeks 5–10.
 
-| Issue ID | Task Title | Status | Deliverable / Artifact | YouTrack Link |
-|---|---|---|---|---|
-| **STATIQ-1** | Define project proposal and engineering scope (Project Proposal) | Done | `docs/proposal.md` | [STATIQ-1](https://aldiyar.youtrack.cloud/issue/STATIQ-1) |
-| **STATIQ-2** | Conduct user interviews and gather empirical evidence (Evidence of the Relevance) | Done | `docs/interviews.md` | [STATIQ-2](https://aldiyar.youtrack.cloud/issue/STATIQ-2) |
-| **STATIQ-3** | Perform critical literature review and research synthesis (Literature Review) | Done | `docs/literature_review.md` | [STATIQ-3](https://aldiyar.youtrack.cloud/issue/STATIQ-3) |
-| **STATIQ-4** | Perform comparative benchmark of existing systems (Existing System Comparison) | Done | `docs/system_comparison.md` | [STATIQ-4](https://aldiyar.youtrack.cloud/issue/STATIQ-4) |
-| **STATIQ-5** | Conduct architectural trade-off analysis and technology comparison | Done | `docs/tech_comparison.md` | [STATIQ-5](https://aldiyar.youtrack.cloud/issue/STATIQ-5) |
-| **STATIQ-6** | Formalize functional and non-functional requirements specification | Done | `docs/requirements.md` | [STATIQ-6](https://aldiyar.youtrack.cloud/issue/STATIQ-6) |
-| **STATIQ-7** | Design system architecture models and structural diagrams | Done | `docs/architecture.md`, `diagrams/*` | [STATIQ-7](https://aldiyar.youtrack.cloud/issue/STATIQ-7) |
-| **STATIQ-8** | Prepare UI mockups and validate interactive user scenarios | Done | `docs/prototype_ux.md` | [STATIQ-8](https://aldiyar.youtrack.cloud/issue/STATIQ-8) |
-| **STATIQ-9** | Define verification, testing, and empirical evaluation methodology | Done | `docs/verification_plan.md` | [STATIQ-9](https://aldiyar.youtrack.cloud/issue/STATIQ-9) |
-| **STATIQ-10** | Establish project milestones, dependency mapping, and risk register | Done | `docs/project_management.md` | [STATIQ-10](https://aldiyar.youtrack.cloud/issue/STATIQ-10) |
-| **STATIQ-11** | Record academic supervisor feedback and document revision plan | Done | `docs/supervisor_feedback.md` | [STATIQ-11](https://aldiyar.youtrack.cloud/issue/STATIQ-11) |
+| Issue ID | Task Title | Priority | Owner | Effort (h) | Status (Week 4) | Deliverable / Artifact |
+|---|---|---|---|---:|---|---|
+| **STATIQ-1** | Define project proposal and engineering scope | High | AK | 6 | **Done** | `docs/proposal.md` |
+| **STATIQ-2** | Conduct user interviews and gather empirical evidence | High | AK | 7 | **Done** | `docs/interviews.md` |
+| **STATIQ-3** | Perform critical literature review (15 IEEE sources) | High | AK | 7 | **Done** | `docs/literature_review.md` |
+| **STATIQ-4** | Comparative benchmark of existing systems | Medium | AK | 4 | **Done** | `docs/system_comparison.md` |
+| **STATIQ-5** | Technology trade-off analysis & runtime constraints | Medium | AK | 4 | **Done** | `docs/tech_comparison.md` |
+| **STATIQ-6** | Formalize SRS (FR/NFR, MoSCoW, backlog, RTM) | High | AK | 5 | **Done** | `docs/requirements.md` |
+| **STATIQ-7** | Design architecture models & 7 structural diagrams | High | AK | 4 | **Done** | `docs/architecture.md`, `diagrams/` |
+| **STATIQ-8** | Prepare UX wireframes & API contracts | Medium | AK | 3 | **Done** | `docs/prototype_ux.md` |
+| **STATIQ-9** | Define verification plan & evaluation methodology | High | AK | 2 | **Done** | `docs/verification_plan.md` |
+| **STATIQ-10** | Establish roadmap, effort estimates & risk register | High | AK | 2 | **Done** | `docs/project_management.md` |
+| **STATIQ-11** | Record academic supervisor feedback & revision log | Medium | AK / IO | 1 | **Done** | `docs/supervisor_feedback.md` |
+| **STATIQ-12** | Core PoC scaffold (DB/Flyway/ONNX pool) + PA2 design package (Standards, ADRs, PoC report, Risk Register) | **Critical** | AK | 15 | **Done** | `V1__init_statiq_schema.sql`, `OnnxEmbeddingService`, `docs/adr/`, `docs/standards_check.md`, `docs/poc_report.md` |
+| **STATIQ-13** | Ingestion hardening (`SwaggerSplitter`, `DocumentIndexer`) & corpus expansion (85 OpenAPI ops, >140 pp MD) | **Critical** | AK | 15 | **Done** *(PoC baseline; W5 expansion)* | `SwaggerSplitter`, `DocumentIndexer`, expanded `./documents/` |
+| **STATIQ-14** | Hybrid RRF / `LocalIntentRouter` tuning & `gemini-3.5-flash-lite` (`thinking_level=MINIMAL`) / failover hardening | **Critical** | AK | 15 | **Done** *(PoC baseline; W6 tuning)* | `LocalIntentRouter`, `RetrievalService`, `LlmClientOrchestrator` |
+| **STATIQ-15** | Full React/Vite MVP UI (evolved from early clickable prototype: errors, responsiveness, E2E integration, tests) | **High** | AK | 18 | **Done** *(UI prototype; W7–W8 polish)* | `client/` full MVP & Vitest suite |
+| **STATIQ-16** | Curate & SHA-256 lock 250-query + 50-OOD ground-truth benchmark dataset | **Critical** | AK | 12 | **In Progress** | Evaluation JSONL manifest |
+| **STATIQ-17** | Run empirical benchmark vs. Naive Dense RAG baseline + paired bootstrap / McNemar tests | **Critical** | AK | 10 | **To Do** | Empirical Benchmark Report |
+| **STATIQ-18** | Gatling load test (`C=10`, `p95 <= 95 ms`), VisualVM heap & JFR zero-pinning audit | **High** | AK | 6 | **To Do** | Gatling & JFR Profiling Logs |
+| **STATIQ-19** | Bi-weekly supervisor reviews, thesis write-up & defense presentation | **High** | AK / IO | 8 | **To Do** | Final Thesis & Defense Deck |
+| **STATIQ-20** | Full multi-container Docker Compose packaging, clean-env audit & SAST/secret scan | **High** | AK | 6 | **To Do** | `Dockerfile`s, `docker-compose.yml`, Audit Log |
+| **Total** | **All Project Tasks (Weeks 1–10)** | — | — | **150** | — | — |
+
+*(Note: YouTrack board screenshot below reflects the current Week 4 PA2 board state: `STATIQ-1..15` Done, `STATIQ-16` In Progress, `STATIQ-17..20` To Do.)*
 
 ![YouTrack Board](assets/youtrack_board.png)
 
@@ -145,134 +157,131 @@ While executed as an individual diploma project (Solo Developer), the engineerin
 
 The project lifecycle is organized into three sequential academic checkpoints corresponding to official Git release tags.
 
-### 5.1. Sequential Milestone Roadmap
+### 5.1. Sequential Milestone Roadmap (PA1 → PA2 → Final Defense)
 
 ```mermaid
 flowchart LR
-    M1["<b>Phase 1: Analysis, Requirements & Architecture</b><br/>Milestone M1: Git Tag <code>pre-defense-1</code>"]
-    M2["<b>Phase 2: Core Engineering & Ingestion</b><br/>Milestone M2: Git Tag <code>pre-defense-2</code>"]
-    M3["<b>Phase 3: Benchmarking, Thesis & Defense</b><br/>Milestone M3: Git Tag <code>final-defense</code>"]
+    M1["<b>Milestone M1: PA1 (Week 3)</b><br/>Problem Definition & Related Work<br/>Git Tag: <code>pa1</code>"]
+    M2["<b>Milestone M2: PA2 (Week 4)</b><br/>Design Review, Plan & Core PoC<br/>Deadline: 27 Dec 2026 | Tag: <code>pa2</code>"]
+    S2["<b>Sprint 2 (Weeks 5-6)</b><br/>Corpus Expansion & Core Hardening"]
+    S3["<b>Sprint 3 (Weeks 7-8)</b><br/>Full MVP UI & 250-Query Dataset"]
+    S4["<b>Sprint 4 (Weeks 9-10)</b><br/>Benchmarks, Docker & Defense"]
+    M3["<b>Milestone M3: Final Defense (Week 10)</b><br/>Git Tag: <code>final-defense</code>"]
 
-    M1 -->|Phase Transition| M2
-    M2 -->|Final Transition| M3
+    M1 --> M2 --> S2 --> S3 --> S4 --> M3
 
     classDef milestone fill:#0f172a,stroke:#3b82f6,stroke-width:2px,color:#f8fafc;
     class M1,M2,M3 milestone;
 ```
 
-* **Milestone M1: Pre-Defense 1 (Tag: `pre-defense-1`) — Requirements, Architecture & Planning Baseline**
-  * *Deliverables:* Repository baseline, canonical proposal, literature review matrix, existing system benchmark, technology comparison, formal SRS (FR/NFR), system context / use case / component diagrams, prototype specification, verification plan, risk register, and supervisor feedback log (All 11 components: STATIQ-1 to STATIQ-11).
-  * *Exit Gate:* Formal review by the examination committee; zero unlinked deliverables; verification of release tag `pre-defense-1`.
-* **Milestone M2: Pre-Defense 2 (Tag: `pre-defense-2`) — Core Engine Implementation & Pipeline Integration**
-  * *Deliverables:* Operational ingestion pipeline (`SwaggerSplitter` + `DocumentIndexer`), in-process ONNX vectorization runtime, PostgreSQL 16 + `pgvector` hybrid search engine, and React web client connected to backend REST endpoints.
-  * *Exit Gate:* Automated integration test execution passing with 100% success; working end-to-end prototype demonstration.
-* **Milestone M3: Final Defense (Tag: `final-defense`) — Empirical Benchmarking & Academic Thesis Submission**
-  * *Deliverables:* Formal benchmark execution report (MRR, Recall@K, Latency across evaluation queries vs. Naive Dense RAG baseline), finalized diploma thesis document, user guide, and production containerized deployment configuration.
-  * *Exit Gate:* Successful public defense and final thesis submission.
+* **Milestone M1: PA1 (Tag: `pa1`, completed Week 3)** — Proposal, interviews, literature review, system/tech comparisons, initial SRS/architecture/verification baselines (`STATIQ-1`..`STATIQ-11`).
+* **Milestone M2: PA2 (Tag: `pa2`, Week 4 — deadline 27 December 2026, 23:59)** — Updated SRS + Product Backlog + RTM, Standards Check (`ISO/IEC/IEEE 29148:2018` and `ISO/IEC/IEEE 42010:2022`), 7 synced diagrams, 4 ADRs, verified core PoC with automated tests (`docs/poc_report.md`), early clickable UI prototype, Sprint Plan Weeks 5–10, and quantitative/financial Risk Register (`STATIQ-12`).
+* **Milestone M3: Final Defense (Tag: `final-defense`, Week 10)** — Expanded synthetic corpus, full MVP UI, empirical 250-query + 50-OOD benchmark vs. Naive Dense RAG baseline with statistical tests, Gatling/JFR audit, multi-container Docker Compose deployment, and finalized thesis (`STATIQ-13`..`STATIQ-20`).
 
-### 5.2. Critical Path & Dependency Network (Pre-Defense 1 Convergence)
-All 11 initial engineering and analytical tasks are strictly structured to converge on the successful delivery and evaluation of **Pre-Defense 1**.
+### 5.2. Dependency Network (Weeks 1–10: PA1 → PA2 → Final Defense)
 
 ```mermaid
 flowchart TD
-    subgraph PreDefense1["Phase 1: Pre-Defense 1 Scope"]
-        direction TB
-        S1["STATIQ-1: Project Proposal"]
-        
-        S2["STATIQ-2: Problem Relevance"]
-        S3["STATIQ-3: Literature Review"]
-        S4["STATIQ-4: System Benchmark"]
-        S5["STATIQ-5: Stack Trade-Offs"]
-        
-        S6["STATIQ-6: SRS Specification"]
-        S7["STATIQ-7: Architecture & Diagrams"]
-        S8["STATIQ-8: Prototype & API Specs"]
-        
-        S9["STATIQ-9: Verification Plan"]
-        S10["STATIQ-10: Risks & Project Mgmt"]
-        S11["STATIQ-11: Supervisor Feedback"]
-        
-        S1 --> S2
-        S2 --> S3
-        S3 --> S4
-        S4 --> S5
-        S5 --> S9
-        
-        S1 --> S6
-        S6 --> S7
-        S7 --> S8
-        S8 --> S9
-        
-        S9 --> S10
-        S10 --> S11
+    subgraph PA1["Phase 1: PA1 Baseline (Weeks 1-3, 45h)"]
+        S1["STATIQ-1..5: Discovery & Reviews (28h)"]
+        S6["STATIQ-6..8: SRS, Arch, UX (12h)"]
+        S9["STATIQ-9..11: Plan, Risks, Feedback (5h)"]
+        S1 --> S6 --> S9
     end
 
-    M1["<b>MILESTONE M1: PRE-DEFENSE 1 BASELINE</b><br/>Release Git Tag: <code>pre-defense-1</code>"]
-    M2["<b>Phase 2: Core Engineering & Ingestion</b><br/>Milestone M2: Git Tag <code>pre-defense-2</code>"]
-    M3["<b>Phase 3: Benchmarking, Thesis & Defense</b><br/>Milestone M3: Git Tag <code>final-defense</code>"]
+    M1["<b>M1: PA1 Baseline (tag: pa1)</b>"]
+    S12["<b>STATIQ-12 (W4, 15h):</b><br/>Core PoC + PA2 Design, ADRs,<br/>Standards Check & Financial Risks"]
+    M2["<b>M2: PA2 Design Review (tag: pa2)</b>"]
 
-    S11 --> M1
-    M1 ==>|Phase Transition| M2
-    M2 ==>|Final Transition| M3
+    subgraph Sprint2["Sprint 2 (Weeks 5-6, 30h)"]
+        S13["STATIQ-13 (W5, 15h):<br/>Ingestion Hardening &<br/>85-op / 140pp Corpus"]
+        S14["STATIQ-14 (W6, 15h):<br/>RRF/Router Tuning &<br/>Gemini 3.5 Flash-Lite Failover"]
+    end
 
-    classDef default fill:#1e293b,stroke:#475569,stroke-width:1px,color:#f8fafc;
-    classDef rootTask fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
+    subgraph Sprint3["Sprint 3 (Weeks 7-8, 30h)"]
+        S15["STATIQ-15 (W7-W8, 18h):<br/>Full MVP UI from<br/>Early Clickable Prototype"]
+        S16["STATIQ-16 (W8, 12h):<br/>250-Query + 50-OOD Dataset<br/>& SHA-256 Ground-Truth Lock"]
+    end
+
+    subgraph Sprint4["Sprint 4 (Weeks 9-10, 30h)"]
+        S17["STATIQ-17 (W9, 10h):<br/>Benchmark vs. Naive Dense RAG<br/>(Bootstrap / McNemar)"]
+        S18["STATIQ-18 (W9, 6h):<br/>Gatling C=10, Heap &<br/>JFR Zero-Pinning Audit"]
+        S19["STATIQ-19 (W10, 8h):<br/>Supervisor Reviews,<br/>Thesis & Defense Deck"]
+        S20["STATIQ-20 (W10, 6h):<br/>Multi-Container Docker Compose,<br/>Clean-Env & Secret Audit"]
+    end
+
+    M3["<b>M3: Final Defense (tag: final-defense)</b>"]
+
+    S9 --> M1 --> S12 --> M2
+    M2 --> S13
+    S13 --> S14
+    S14 --> S15
+    S13 --> S16
+    S14 --> S16
+    S16 --> S17
+    S14 --> S18
+    S15 --> S20
+    S17 --> S19
+    S18 --> S19
+    S17 --> S20
+    S18 --> S20
+    S19 --> M3
+    S20 --> M3
+
     classDef milestoneNode fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#ffffff;
-    classDef phaseNode fill:#1e1e38,stroke:#a855f7,stroke-width:2px,color:#ffffff;
-
-    class S1 rootTask;
-    class M1 milestoneNode;
-    class M2,M3 phaseNode;
+    class M1,M2,M3 milestoneNode;
 ```
 
-### 5.3. 10-Week Schedule & Effort Breakdown (150 Hours)
+### 5.3. Effort Estimate per Major Task (150-Hour Budget Summary)
 
-Synchronized with `docs/proposal.md` (Section 11), the 10-week individual capstone workload totals **150 hours** (~15 hours/week) across five engineering tracks:
+| Phase / Track | Tasks Covered | Planned Hours | Share (%) |
+|---|---|---:|---:|
+| **PA1 — Discovery, Literature & Initial Baselines (W1–W3)** | `STATIQ-1` (6h), `STATIQ-2` (7h), `STATIQ-3` (7h), `STATIQ-4` (4h), `STATIQ-5` (4h), `STATIQ-6` (5h), `STATIQ-7` (4h), `STATIQ-8` (3h), `STATIQ-9` (2h), `STATIQ-10` (2h), `STATIQ-11` (1h) | **45** | 30.0% |
+| **PA2 — Core PoC & Design Review Package (W4)** | `STATIQ-12`: DB/Flyway PoC (6h), ONNX/FixedThreadPool PoC (5h), PA2 Design/ADR/Standards/Risk Package (4h) | **15** | 10.0% |
+| **Sprint 2 — Corpus Expansion & Backend Hardening (W5–W6)** | `STATIQ-13` (15h), `STATIQ-14` (15h) | **30** | 20.0% |
+| **Sprint 3 — Full MVP UI & Evaluation Dataset (W7–W8)** | `STATIQ-15` (18h), `STATIQ-16` (12h) | **30** | 20.0% |
+| **Sprint 4 — Benchmarking, Docker & Defense (W9–W10)** | `STATIQ-17` (10h), `STATIQ-18` (6h), `STATIQ-19` (8h), `STATIQ-20` (6h) | **30** | 20.0% |
+| **Total Capstone Effort** | **`STATIQ-1` .. `STATIQ-20` (Weeks 1–10 × 15 h/week)** | **150** | **100.0%** |
 
-| Week | Track Focus | Planned Engineering Deliverables & Milestones | Effort (Hours) |
-|---|---|---|---|
-| **Week 1** | Discovery & Docs | Stakeholder interviews (4 practitioners), problem statement, proposal charter, YouTrack board setup (`STATIQ-1`, `STATIQ-2`) | 15 |
-| **Week 2** | Discovery & Docs | IEEE literature review (15 sources), existing system benchmark, tech trade-off analysis, formal SRS & C4 diagrams (`STATIQ-3`..`STATIQ-7`) | 15 |
-| **Week 3** | Discovery & Docs | UX wireframes & API contracts, verification plan, risk register, supervisor review, PA1 compliance alignment (`STATIQ-8`..`STATIQ-11`) | 15 |
-| **Week 4** | Ingestion & DB | Java 21 / Spring Boot 3.2.5 core scaffold, Docker Compose (`PostgreSQL 16 + pgvector`), Flyway migrations, HNSW + GIN indexes (`STATIQ-12`) | 15 |
-| **Week 5** | Ingestion & DB | Two-pass streaming `SwaggerSplitter` (cycle guard depth $\le 10$), `DocumentIndexer` (`ApplicationRunner` on `./documents`), `FixedThreadPool` ONNX isolation (`STATIQ-13`) | 15 |
-| **Week 6** | Hybrid Search & Router | `LocalIntentRouter` (domain anchor cosine similarity + collision-safe keyword guards) and `RetrievalService` parallel `tsvector` + HNSW RRF (`k=60`) (`STATIQ-14`) | 15 |
-| **Week 7** | Hybrid Search & Router | `PromptBuilder` (`User`/`Analyst` modes, `[INSUFFICIENT_CONTEXT]`), `LLMClientOrchestrator` (Gemini + fallback), `MermaidPostProcessor`, `POST /api/chat` (`STATIQ-14`) | 15 |
-| **Week 8** | Dual-Role Frontend | React + Vite + TypeScript client (`User`/`Analyst` toggle, skeleton loader, source badges, Mermaid SVG rendering + fallback), UI & integration tests (`STATIQ-15`) | 15 |
-| **Week 9** | Evaluation & Defense | 250-query IR & generation benchmark vs. Naive Dense RAG baseline, 50-prompt OOD refusal test, Gatling/JFR latency & pinning profiling (`STATIQ-16`..`STATIQ-18`) | 15 |
-| **Week 10** | Evaluation & Defense | Clean-environment Docker Compose reproducibility audit, supervisor review log, final thesis & defense deck assembly (`STATIQ-19`, `STATIQ-20`) | 15 |
-| **Total** | **All Tracks** | **Complete MVP + Empirical Validation + Defense Package** | **150** |
+### 5.4. Sprint Plan for Remaining Weeks (Weeks 5–10, 90 Hours)
 
----
-
-## 6. Project Risk Register & Contingency Management
-
-Risks are categorized into Technical (TECH), Schedule (SCHED), Operational (OPS), and External (EXT). Each risk is assigned an empirical Probability score ($P \in [1..5]$) and Impact score ($I \in [1..5]$), yielding a Risk Exposure Index ($R = P \times I$).
-
-| Risk ID | Risk Description | Category | Prob (P) | Imp (I) | Exposure ($R$) | Preemptive Mitigation Strategy | Contingency Recovery Playbook |
-|---|---|---|---|---|---|---|---|
-| **RSK-01** | **LLM API Rate Limiting & Service Outages:** Primary generative API returns HTTP 429 or becomes unreachable during demonstrations. | EXT | 3 | 5 | **15 (High)** | Architect multi-provider failover pipeline (`LLMClientOrchestrator`) with secondary LLM fallback and exponential retry loops. | Enable local mock model provider or pre-cached response fixture for critical test scenarios. |
-| **RSK-02** | **Project Loom Carrier Thread Pinning:** JNI native calls in ONNX Runtime block virtual thread carrier pools, degrading query concurrency. | TECH | 3 | 4 | **12 (High)** | Isolate ONNX embedding inference in a dedicated `FixedThreadPool` bounded by physical CPU cores; profile via JFR `jdk.VirtualThreadPinned`. | Offload vectorization to a local lightweight sidecar process communicating over domain sockets if JNI pinning persists. |
-| **RSK-03** | **OpenAPI Schema Fragmentation & Memory Bloat:** Large OpenAPI specifications with deep recursion cause heap exhaustion during batch parsing. | TECH | 2 | 4 | **8 (Medium)** | Implement stream parsing via Jackson and enforce cyclic graph traversal detection (`visited_refs` stack) with a recursion ceiling of 10. | Fall back to endpoint-only metadata chunking, deferring complex payload resolution to demand-driven retrieval. |
-| **RSK-04** | **Scope Creep & Implementation Overextension:** Attempting full real-time agentic write-back execution, jeopardizing defense timeline. | SCHED | 3 | 3 | **9 (Medium)** | Strictly enforce MoSCoW priorities: write-back and deep OCR are formally classified as *Won't Have* in the project SRS. | Cut secondary frontend polish; focus exclusively on verifiable backend retrieval metrics (MRR, Recall@K). |
-| **RSK-05** | **Testbed Discrepancy & Evaluation Flakiness:** Benchmark metrics fluctuate due to unmetered background CPU loads during performance testing. | OPS | 2 | 4 | **8 (Medium)** | Enforce standardized Reference Benchmark Environment (4 dedicated vCPUs, fixed RAM, NVMe) with unmetered warm-up phases. | Discard outlier test runs with p99 latency spikes exceeding 3 standard deviations; re-run automated benchmark suites. |
-| **RSK-06** | **Supervisor Feedback Misalignment:** Major architectural objections raised late in the development cycle requiring structural refactoring. | SCHED | 2 | 4 | **8 (Medium)** | Maintain regular supervisory review cadences (`docs/supervisor_feedback.md`), logging formal decisions and prompt adaptations early. | Prioritize supervisor-mandated adjustments as blocker issues on the YouTrack board ahead of planned feature development. |
+| Sprint & Window | Effort | Sprint Goal | Tasks & Key Deliverables | Definition of Done (Exit Criteria) |
+|---|---:|---|---|---|
+| **Sprint 2: Weeks 5–6** | 30 h | Scale corpus from 4 PoC files to benchmark size and harden backend routing/LLM integration. | * `STATIQ-13` (15 h): Harden `SwaggerSplitter`/`DocumentIndexer` + expand synthetic corpus to **85 OpenAPI ops** and **>140 pp Markdown**.<br/>* `STATIQ-14` (15 h): Tune `LocalIntentRouter` anchors & RRF weights; align `GeminiLlmClient` to `gemini-3.5-flash-lite` (`thinking_level=MINIMAL` + frozen `system_instruction`, `temp=0.0` only on Anthropic fallback). | 100% ingestion of expanded corpus with zero `StackOverflowError` and zero chunks `>450` tokens; 37/37 backend unit + Testcontainers tests passing on Docker. |
+| **Sprint 3: Weeks 7–8** | 30 h | Graduate `client/` from early clickable prototype to full MVP UI and lock the evaluation dataset. | * `STATIQ-15` (18 h): Complete responsive UI polish, graceful LLM failover/503 error banners, skeleton loaders, Mermaid zoom/fallback, and full backend E2E integration + expanded Vitest suite.<br/>* `STATIQ-16` (12 h): Author, review, and SHA-256 lock the **250-query suite** (`50` alphanumeric + `75` API + `75` regulatory + `50` OOD). | Full UI scenarios verified live against Spring Boot; `npm run build` & `npm test` green; frozen JSONL evaluation manifest committed prior to experiments. |
+| **Sprint 4: Weeks 9–10** | 30 h | Execute locked empirical evaluation, containerize entire stack, and deliver final thesis/defense. | * `STATIQ-17` (10 h): Benchmark StatIQ vs. Naive Dense RAG baseline; compute MRR, Recall@K, $A_p$, $T_{ood}$, paired bootstrap & McNemar $p$-values.<br/>* `STATIQ-18` (6 h): Run Gatling (`C=10`, 50 warm-up + 500 queries), VisualVM heap profile, and JFR `jdk.VirtualThreadPinned` audit.<br/>* `STATIQ-19` (8 h): Final supervisor review, thesis document, and defense slides.<br/>* `STATIQ-20` (6 h): Add backend/frontend `Dockerfile`s to `docker-compose.yml`, clean-env startup audit, and SAST/secret scan. | All NFR/FR thresholds demonstrated or gaps transparently explained; clean `docker compose up` reproducibility verified; tag `final-defense` ready. |
 
 ---
 
-## 7. Next Steps & Phase 2 Transition Plan
+## 6. Quantitative & Financial Risk Register (All 7 Mandatory PA2 Fields)
 
-Upon completion of Milestone M1 (Pre-Defense 1) and tagging `pre-defense-1`, the project transitions immediately into Phase 2 execution:
+### 6.1. Valuation Assumptions & EMV Formula
+To quantify schedule, technical, and **financial** exposure transparently for Design Review:
+* **Opportunity-cost engineering rate:** **`$15.00 / hour`** (**`7,500 KZT / hour`** at reference rate `1 USD = 500 KZT`).
+* **Direct expenditure categories:** Paid LLM API tokens (`gemini-3.5-flash-lite` primary + `claude-3-5-sonnet-latest` fallback) and optional temporary cloud VM compute for isolated 4-vCPU / 8 GB RAM load tests.
+* **Qualitative Scales:** Probability `P` (`1` = ≤15%, `2` = 16–30%, `3` = 31–45%, `4` = 46–65%, `5` = >65%); Impact `I` (`1` = Minimal, `2` = Minor, `3` = Moderate, `4` = Major, `5` = Critical).
+* **Expected Monetary Value (EMV):** $\text{EMV} = P_{\text{decimal}} \times \text{Cost Estimate}$ (reported in USD and KZT).
 
-1. **Iteration 1 Execution:**
-   * Finalize `SwaggerSplitter` unit test coverage verifying atomic operation extraction.
-   * Configure Docker Compose multi-container environment (PostgreSQL 16 + pgvector container initialization scripts).
-   * Verify automated database migrations using Flyway.
-2. **Iteration 2 Execution:**
-   * Integrate in-process ONNX vectorization runtime with `FixedThreadPool` isolation.
-   * Implement `LocalIntentRouter` with domain anchor clusters and keyword guards.
-   * Construct `RetrievalService` multi-stage ranking pipeline (pgvector HNSW lookup + heuristic domain bonuses).
-3. **Continuous Tracking Protocol:**
-   * Maintain linear task progression in YouTrack: no code without a ticket; no merge without review evidence.
-   * Tag `pre-defense-2` upon completion of Phase 2 deliverables for the second committee review.
+### 6.2. Risk Register (`RSK-01` .. `RSK-08`)
+
+| ID | Description (with Category) | Probability (`P%`, `1–5`) | Impact (`1–5`) | Cost Estimate (Hours / Direct + Total USD / KZT) & **EMV** | Owner | Response (Mitigation & Contingency) |
+|---|---|---:|---:|---|---|---|
+| **RSK-01** | **EXT — LLM API Rate Limiting & Service Outages:** Primary `gemini-3.5-flash-lite` API returns HTTP 429/503 or times out during live demos or benchmarks. | 40% (`3/5`) | `5/5` (Critical) | 6 h rework (`$90`) + `$10` backup API = **`$100` (`50,000 KZT`)**<br/>**EMV:** `$40.00` (`20,000 KZT`) | Aldiyar Khassenov *(consult: Islam Omirzak)* | **Mitigation:** `LlmClientOrchestrator` retry + exponential backoff + Anthropic Claude fallback (`FR-08`).<br/>**Contingency:** Run recorded deterministic mock fixture for offline demo backup. |
+| **RSK-02** | **TECH — Project Loom Carrier-Thread Pinning:** Native ONNX JNI inference blocks Virtual Thread carriers, inflating `p95` latency above 95 ms. | 30% (`3/5`) | `4/5` (Major) | 12 h rework = **`$180` (`90,000 KZT`)**<br/>**EMV:** `$54.00` (`27,000 KZT`) | Aldiyar Khassenov | **Mitigation:** Dedicated `FixedThreadPool` sized to CPU cores (`ADR-02`); JFR `jdk.VirtualThreadPinned` audit (`STATIQ-18`).<br/>**Contingency:** Offload ONNX runtime to a local Unix-socket sidecar container. |
+| **RSK-03** | **TECH — OpenAPI Schema Fragmentation & Heap Bloat:** Expanding corpus to 85 ops with deep `$ref` graphs triggers excessive heap allocation (`>1500 MB`). | 20% (`2/5`) | `4/5` (Major) | 8 h rework = **`$120` (`60,000 KZT`)**<br/>**EMV:** `$24.00` (`12,000 KZT`) | Aldiyar Khassenov | **Mitigation:** Two-pass streaming Jackson parser, `visited_refs` cycle guard, max depth `10` (`FR-01`).<br/>**Contingency:** Degrade to endpoint-summary metadata indexing for ultra-deep optional branches. |
+| **RSK-04** | **SCHED — Scope Creep & Overextension:** Attempting post-MVP extensions (SSE streaming, `POST /api/ingest`, OCR) risks missing Week 10 defense deadline. | 35% (`3/5`) | `3/5` (Moderate) | 10 h schedule slip = **`$150` (`75,000 KZT`)**<br/>**EMV:** `$52.50` (`26,250 KZT`) | Aldiyar Khassenov *(consult: Islam Omirzak)* | **Mitigation:** Strict MoSCoW gate (`docs/requirements.md` §1.2, §5); SSE & `POST /api/ingest` locked Out-of-Scope.<br/>**Contingency:** Defer non-critical UI animations; prioritize benchmark & Docker reproducibility. |
+| **RSK-05** | **OPS — Benchmark Environment Variance & Flakiness:** Background OS tasks skew Gatling latency (`p95`) or PostgreSQL cache warmth during Week 9 runs. | 25% (`2/5`) | `4/5` (Major) | 6 h re-runs = **`$90` (`45,000 KZT`)**<br/>**EMV:** `$22.50` (`11,250 KZT`) | Aldiyar Khassenov | **Mitigation:** Locked 50 warm-up + 500 measured runs on fixed 4-vCPU / 8 GB RAM profile (`verification_plan.md` §4).<br/>**Contingency:** Repeat runs in quiet window; report median, p95, p99, and 95% bootstrap CI. |
+| **RSK-06** | **SCHED — Supervisor Feedback / Standards Misalignment:** Late objections to ISO 29148/42010 standards alignment or architecture design require doc/code rework. | 20% (`2/5`) | `4/5` (Major) | 8 h revision = **`$120` (`60,000 KZT`)**<br/>**EMV:** `$24.00` (`12,000 KZT`) | Aldiyar Khassenov *(consult: Islam Omirzak)* | **Mitigation:** Early PA2 Standards Check (`docs/standards_check.md`) & bi-weekly review log (`docs/supervisor_feedback.md`).<br/>**Contingency:** Promote supervisor requests to P0 blocker tickets on YouTrack immediately. |
+| **RSK-07** | **FIN — LLM API Quota & Token Budget Overrun:** Repeated runs of 250-query + 50-OOD + Naive Dense RAG baseline + retries exceed free/planned Gemini & Claude budgets. | 45% (`3/5`) | `3/5` (Moderate) | `$60` direct API spend + 2 h tuning (`$30`) = **`$90` (`45,000 KZT`)**<br/>**EMV:** `$40.50` (`20,250 KZT`) | Aldiyar Khassenov | **Mitigation:** Use cost-efficient `gemini-3.5-flash-lite` (`thinking_level=MINIMAL`), hard max-output token cap (`2048`), dry-run smoke test on 10 queries before full 250-query sweep, and monthly provider billing alerts.<br/>**Contingency:** Cache raw LLM responses locally per benchmark run ID to prevent paid re-evaluations; limit Anthropic fallback calls to genuine primary failures. |
+| **RSK-08** | **FIN — Unplanned Cloud / Compute Provisioning Costs:** Local workstation cannot isolate 4 vCPU / 8 GB RAM for concurrent PostgreSQL + Gatling load benchmarks, requiring rented cloud VM hours. | 30% (`2/5`) | `3/5` (Moderate) | `$40` cloud VM rental + 4 h setup (`$60`) = **`$100` (`50,000 KZT`)**<br/>**EMV:** `$30.00` (`15,000 KZT`) | Aldiyar Khassenov | **Mitigation:** Use Docker CPU/memory limits locally (`--cpus=4 --memory=8g`) and stop idle containers promptly.<br/>**Contingency:** Provision an ephemeral spot/on-demand Linux VM only for the 2–4 hour Week 9 benchmark window with auto-shutdown billing cap (`<= $40`). |
+
+* **Aggregate Portfolio Risk Exposure (Total EMV):** **`$287.50` (`143,750 KZT`)** — exact split: **`$43.00` (`21,500 KZT`)** direct API/cloud spend risk (`RSK-01` backup API `$4.00` + `RSK-07` API `$27.00` + `RSK-08` VM `$12.00`) + **`$244.50` (`122,250 KZT`)** engineering rework/schedule risk (sum of all 8 rows: `40.00 + 54.00 + 24.00 + 52.50 + 22.50 + 24.00 + 40.50 + 30.00 = $287.50`).
+
+---
+
+## 7. Immediate Next Steps (Transition from PA2 to Sprint 2)
+
+1. Complete final PA2 Word report audit and verify all repository deliverables on `capstone/pa2`.
+2. Export PA2 Word report, run final consistency & secret audit, and apply immutable Git tag **`pa2`** on `capstone/pa2`.
+3. Begin **Sprint 2 (Weeks 5–6)**: execute `STATIQ-13` (corpus expansion to 85 ops / >140 pp) and `STATIQ-14` (`gemini-3.5-flash-lite` `thinking_level=MINIMAL` request alignment and RRF tuning).
 
